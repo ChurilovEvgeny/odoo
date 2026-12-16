@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_terpo_ai_confidential_manager,terpo.ai.confidential.manager,model_terpo_ai_confidential,group_terpo_ai_confidential_manager,1,1,1,1
+access_terpo_ai_confidential_system,terpo.ai.confidential.system,model_terpo_ai_confidential,base.group_system,1,1,1,1
+access_terpo_ai_confidential_field_manager,terpo.ai.confidential.field.manager,model_terpo_ai_confidential_field,group_terpo_ai_confidential_manager,1,1,1,1
+access_terpo_ai_confidential_field_system,terpo.ai.confidential.field.system,model_terpo_ai_confidential_field,base.group_system,1,1,1,1

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="group_terpo_ai_confidential_manager" model="res.groups">
+        <field name="name">TERPO AI Confidentiality Manager</field>
+    </record>
+
+    <!-- System administrators are confidentiality managers by default. -->
+    <record id="base.group_system" model="res.groups">
+        <field
+      name="implied_ids"
+      eval="[(4, ref('group_terpo_ai_confidential_manager'))]"
+    />
+    </record>
+</odoo>

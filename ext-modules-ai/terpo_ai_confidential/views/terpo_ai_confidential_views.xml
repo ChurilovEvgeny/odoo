@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_terpo_ai_confidential_tree" model="ir.ui.view">
+        <field name="name">terpo.ai.confidential.tree</field>
+        <field name="model">terpo.ai.confidential</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="model_id" />
+                <field name="confidential" />
+                <field name="policy" optional="show" />
+                <field name="profile" optional="hide" />
+                <field name="field_count" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_terpo_ai_confidential_form" model="ir.ui.view">
+        <field name="name">terpo.ai.confidential.form</field>
+        <field name="model">terpo.ai.confidential</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}" />
+                            <field name="confidential" />
+                            <field
+                name="policy"
+                invisible="not confidential"
+              />
+                            <field
+                name="profile"
+                invisible="not confidential or policy != 'mask'"
+              />
+                        </group>
+                        <group>
+                            <field
+                name="regex"
+                invisible="not confidential or policy != 'mask' or profile != 'custom_regex'"
+              />
+                            <field
+                name="replacement"
+                invisible="not confidential or policy != 'mask' or profile != 'custom_regex'"
+              />
+                            <field name="note" />
+                        </group>
+                    </group>
+                    <div class="text-muted mt-2">
+                        <p class="mb-1">
+                            The model policy is applied only to fields without a
+                            field-level policy. Field policies are configured below.
+                        </p>
+                    </div>
+                    <notebook>
+                        <page string="Fields" name="fields">
+                            <field name="field_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="model_id" invisible="1" />
+                                    <field name="field_id" options="{'no_create': True}" />
+                                    <field name="ttype" readonly="1" optional="hide" />
+                                    <field name="field_description" readonly="1" optional="hide" />
+                                    <field name="policy" />
+                                    <field name="profile" />
+                                    <field name="regex" optional="hide" />
+                                    <field name="replacement" optional="hide" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_terpo_ai_confidential" model="ir.actions.act_window">
+        <field name="name">Confidentiality</field>
+        <field name="res_model">terpo.ai.confidential</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No confidentiality configurations
+            </p>
+            <p>
+                Create a configuration, select an Odoo model, then add the fields
+                that must be blocked or masked for AI access.
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+    id="menu_terpo_ai_confidential"
+    name="Confidentiality"
+    parent="terpo_ai.menu_ai_section_config"
+    action="action_terpo_ai_confidential"
+    sequence="45"
+    groups="terpo_ai_confidential.group_terpo_ai_confidential_manager"
+  />
+</odoo>
