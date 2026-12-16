@@ -10,12 +10,12 @@ class TerpoAiConfidential(models.Model):
     _name = "terpo.ai.confidential"
     _description = "LLM Confidentiality Configuration"
     _rec_name = "name"
-    _order = "name"
+    _order = "model_id"
+    _rec_names_search = ["model_id.name", "model_id.model"]
 
     name = fields.Char(
         string="Configuration",
         compute="_compute_name",
-        store=True,
         readonly=True,
     )
     model_id = fields.Many2one(
@@ -80,10 +80,15 @@ class TerpoAiConfidential(models.Model):
         for record in self:
             record.field_count = len(record.field_ids)
 
-    @api.depends("model_id")
+    @api.depends("model_id", "model_id.name", "model_id.model")
+    @api.depends_context("lang")
     def _compute_name(self):
         for record in self:
-            record.name = record.model_id.model or record.model_id.name or _("New Confidentiality Configuration")
+            if record.model_id:
+                model_name = record.model_id.name or record.model_id.model
+                record.name = f"{model_name} ({record.model_id.model})"
+            else:
+                record.name = _("New Confidentiality Configuration")
 
     @api.constrains("model_id")
     def _check_model_change_with_fields(self):
