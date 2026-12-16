@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 14:33+0000\n"
-"PO-Revision-Date: 2026-12-15 14:33+0000\n"
+"POT-Creation-Date: 2026-12-16 08:15+0000\n"
+"PO-Revision-Date: 2026-12-16 08:15+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -38,25 +38,25 @@ msgstr ""
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__policy
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__policy
 msgid "AI Access Policy"
-msgstr "Политика доступа AI"
+msgstr "Политика доступа ИИ"
 
 #. module: terpo_ai_confidential
 #. odoo-python
 #: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
 msgid "AI access to confidential field '%(model)s.%(field)s' is restricted."
-msgstr "Доступ AI к конфиденциальному полю '%(model)s.%(field)s' ограничен."
+msgstr "Доступ ИИ к конфиденциальному полю '%(model)s.%(field)s' ограничен."
 
 #. module: terpo_ai_confidential
 #. odoo-python
 #: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
 msgid "AI access to model '%s' is restricted by the confidentiality policy."
-msgstr "Доступ AI к модели '%s' ограничен политикой конфиденциальности."
+msgstr "Доступ ИИ к модели '%s' ограничен политикой конфиденциальности."
 
 #. module: terpo_ai_confidential
 #. odoo-python
 #: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
 msgid "AI is not allowed to write confidential field '%(model)s.%(field)s'."
-msgstr "AI запрещено изменять конфиденциальное поле '%(model)s.%(field)s'."
+msgstr "ИИ запрещено изменять конфиденциальное поле '%(model)s.%(field)s'."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__binary_omit
@@ -76,7 +76,7 @@ msgid ""
 "Block denies all AI access to the model. Mask hides field values using the "
 "configured masking profile."
 msgstr ""
-"Block запрещает AI доступ к модели. Mask скрывает значения полей с помощью "
+"Block запрещает ИИ доступ к модели. Mask скрывает значения полей с помощью "
 "настроенного профиля маскирования."
 
 #. module: terpo_ai_confidential
@@ -87,7 +87,7 @@ msgstr "Block полностью скрывает поле. Mask скрывае�
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__confidential
 msgid "Confidential for AI"
-msgstr "Конфиденциально для AI"
+msgstr "Конфиденциально для ИИ"
 
 #. module: terpo_ai_confidential
 #: model:ir.actions.act_window,name:terpo_ai_confidential.action_terpo_ai_confidential
@@ -113,7 +113,7 @@ msgid ""
 "                that must be blocked or masked for AI access."
 msgstr ""
 "Создайте конфигурацию, выберите модель Odoo и добавьте поля,\n"
-"                которые должны быть заблокированы или замаскированы для доступа AI."
+"                которые должны быть заблокированы или замаскированы для доступа ИИ."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__create_uid
@@ -216,7 +216,7 @@ msgid ""
 "access."
 msgstr ""
 "Фильтрация по конфиденциальному полю '%(model)s.%(field)s' не разрешена для "
-"доступа AI."
+"доступа ИИ."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__generic
@@ -264,7 +264,7 @@ msgstr "Защита данных конфиденциальности LLM"
 #. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_prompt_test
 msgid "LLM Prompt Test Wizard"
-msgstr "Мастер тестирования промптов LLM"
+msgstr "Мастер тестирования LLM-промптов"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__write_uid
@@ -372,22 +372,22 @@ msgid ""
 "access."
 msgstr ""
 "Сортировка по конфиденциальному полю '%(model)s.%(field)s' не разрешена для "
-"доступа AI."
+"доступа ИИ."
 
 #. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_thread
 msgid "TERPO AI Chat Thread"
-msgstr "Тред чата TERPO AI"
+msgstr "Тред чата TERPO ИИ"
 
 #. module: terpo_ai_confidential
 #: model:res.groups,name:terpo_ai_confidential.group_terpo_ai_confidential_manager
 msgid "TERPO AI Confidentiality Manager"
-msgstr "Менеджер конфиденциальности TERPO AI"
+msgstr "Менеджер конфиденциальности TERPO ИИ"
 
 #. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_tool
 msgid "TERPO AI Tool"
-msgstr "Инструмент TERPO AI"
+msgstr "Инструмент TERPO ИИ"
 
 #. module: terpo_ai_confidential
 #. odoo-python
