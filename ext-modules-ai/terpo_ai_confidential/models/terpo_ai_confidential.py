@@ -27,16 +27,14 @@ class TerpoAiConfidential(models.Model):
     )
     confidential = fields.Boolean(
         string="Confidential for AI",
-        help="If enabled, the model-level policy is applied to every field "
-        "that does not have its own field policy.",
+        help="If enabled, the model-level policy is applied to every field " "that does not have its own field policy.",
     )
     policy = fields.Selection(
         MODEL_POLICIES,
         string="AI Access Policy",
         default="block",
         required=True,
-        help="Block denies all AI access to the model. Mask hides field values "
-        "using the configured masking profile.",
+        help="Block denies all AI access to the model. Mask hides field values " "using the configured masking profile.",
     )
     profile = fields.Selection(
         MODEL_MASK_PROFILES,
@@ -85,18 +83,12 @@ class TerpoAiConfidential(models.Model):
     @api.depends("model_id")
     def _compute_name(self):
         for record in self:
-            record.name = (
-                record.model_id.model
-                or record.model_id.name
-                or _("New Confidentiality Configuration")
-            )
+            record.name = record.model_id.model or record.model_id.name or _("New Confidentiality Configuration")
 
     @api.constrains("model_id")
     def _check_model_change_with_fields(self):
         for record in self:
-            wrong_fields = record.field_ids.filtered(
-                lambda line, model=record.model_id: line.field_id.model_id != model
-            )
+            wrong_fields = record.field_ids.filtered(lambda line, model=record.model_id: line.field_id.model_id != model)
             if wrong_fields:
                 raise ValidationError(
                     _(
@@ -113,12 +105,8 @@ class TerpoAiConfidential(models.Model):
             if record.profile != "custom_regex":
                 continue
             if not record.regex:
-                raise ValidationError(
-                    _("A masking regex is required for the custom regex profile.")
-                )
+                raise ValidationError(_("A masking regex is required for the custom regex profile."))
             try:
                 re.compile(record.regex)
             except re.error as error:
-                raise ValidationError(
-                    _("Invalid masking regex: %(error)s", error=error)
-                ) from error
+                raise ValidationError(_("Invalid masking regex: %(error)s", error=error)) from error

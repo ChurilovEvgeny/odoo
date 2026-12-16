@@ -90,9 +90,7 @@ class TerpoAiConfidentialField(models.Model):
     def _check_field_belongs_to_model(self):
         for record in self:
             if record.field_id.model_id != record.config_id.model_id:
-                raise ValidationError(
-                    _("The selected field does not belong to the configured model.")
-                )
+                raise ValidationError(_("The selected field does not belong to the configured model."))
 
     @api.constrains("policy", "profile", "regex")
     def _check_mask_config(self):
@@ -100,12 +98,8 @@ class TerpoAiConfidentialField(models.Model):
             if record.policy != "mask" or record.profile != "custom_regex":
                 continue
             if not record.regex:
-                raise ValidationError(
-                    _("A masking regex is required for the custom regex profile.")
-                )
+                raise ValidationError(_("A masking regex is required for the custom regex profile."))
             try:
                 re.compile(record.regex)
             except re.error as error:
-                raise ValidationError(
-                    _("Invalid masking regex: %(error)s", error=error)
-                ) from error
+                raise ValidationError(_("Invalid masking regex: %(error)s", error=error)) from error

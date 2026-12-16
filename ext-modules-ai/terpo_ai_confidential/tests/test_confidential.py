@@ -16,9 +16,7 @@ class TestTerpoAiConfidential(TransactionCase):
                 "email": "john@example.com",
             }
         )
-        cls.partner_model = cls.env["ir.model"].search(
-            [("model", "=", "res.partner")], limit=1
-        )
+        cls.partner_model = cls.env["ir.model"].search([("model", "=", "res.partner")], limit=1)
         cls.email_field = cls.env["ir.model.fields"].search(
             [
                 ("model_id", "=", cls.partner_model.id),
@@ -33,9 +31,7 @@ class TestTerpoAiConfidential(TransactionCase):
             ],
             limit=1,
         )
-        cls.config = cls.env["terpo.ai.confidential"].create(
-            {"model_id": cls.partner_model.id}
-        )
+        cls.config = cls.env["terpo.ai.confidential"].create({"model_id": cls.partner_model.id})
         cls.retriever = cls.env.ref("terpo_ai_tool.terpo_ai_tool_odoo_record_retriever")
         cls.creator = cls.env.ref("terpo_ai_tool.terpo_ai_tool_odoo_record_creator")
         cls.inspector = cls.env.ref("terpo_ai_tool.terpo_ai_tool_odoo_model_inspector")
@@ -47,9 +43,7 @@ class TestTerpoAiConfidential(TransactionCase):
             "policy": policy,
             "profile": profile,
         }
-        policy_record = self.config.field_ids.filtered(
-            lambda line: line.field_id == field
-        )
+        policy_record = self.config.field_ids.filtered(lambda line: line.field_id == field)
         if policy_record:
             policy_record.write(vals)
         else:
@@ -252,9 +246,7 @@ class TestTerpoAiConfidential(TransactionCase):
             }
         )
         context = thread.get_context()
-        self.assertIsInstance(
-            context["related_record"], ConfidentialRelatedRecordProxy
-        )
+        self.assertIsInstance(context["related_record"], ConfidentialRelatedRecordProxy)
         self.assertEqual(context["related_record"].get_field("name"), "J******e")
         self.assertEqual(context["related_display_name"], "J******e")
         self.assertFalse(context["related_record_missing"])

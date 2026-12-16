@@ -11,6 +11,4 @@ class TerpoAiTool(models.Model):
 
     def _tool_post_execute(self, parameters, result):
         result = super()._tool_post_execute(parameters, result)
-        return self.env["terpo.ai.data.guard"].sanitize_tool_result(
-            self, parameters, result
-        )
+        return self.env["terpo.ai.data.guard"].sanitize_tool_result(self, parameters, result)

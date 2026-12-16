@@ -35,17 +35,11 @@ class TerpoAiDataGuard(models.AbstractModel):
         if not model_name or not isinstance(model_name, str):
             return empty
 
-        ir_model = (
-            self.env["ir.model"].sudo().search([("model", "=", model_name)], limit=1)
-        )
+        ir_model = self.env["ir.model"].sudo().search([("model", "=", model_name)], limit=1)
         if not ir_model:
             return empty
 
-        config = (
-            self.env["terpo.ai.confidential"]
-            .sudo()
-            .search([("model_id", "=", ir_model.id)], limit=1)
-        )
+        config = self.env["terpo.ai.confidential"].sudo().search([("model_id", "=", ir_model.id)], limit=1)
         if not config:
             return empty
 
@@ -145,9 +139,7 @@ class TerpoAiDataGuard(models.AbstractModel):
 
         implementation = tool.implementation
         model_name = params.get("model") or params.get("model_name")
-        if implementation != "function" and (
-            not model_name or not isinstance(model_name, str)
-        ):
+        if implementation != "function" and (not model_name or not isinstance(model_name, str)):
             return
 
         if implementation == "odoo_record_retriever":
@@ -218,10 +210,7 @@ class TerpoAiDataGuard(models.AbstractModel):
                 model_name,
             )
             raise UserError(
-                _(
-                    "The method executor is not allowed for model '%s' because it "
-                    "has confidentiality restrictions."
-                )
+                _("The method executor is not allowed for model '%s' because it " "has confidentiality restrictions.")
                 % model_name
             )
 
@@ -236,9 +225,7 @@ class TerpoAiDataGuard(models.AbstractModel):
         icp = self.env["ir.config_parameter"].sudo()
         strict = icp.get_param(
             "terpo_ai_confidential.strict_custom_tools",
-            icp.get_param(
-                "terpo_llm_assistant_confidential.strict_custom_tools", "False"
-            ),
+            icp.get_param("terpo_llm_assistant_confidential.strict_custom_tools", "False"),
         )
         if str(strict).lower() in ("1", "true", "yes") and conf["has_any"]:
             _logger.warning(
@@ -275,10 +262,7 @@ class TerpoAiDataGuard(models.AbstractModel):
                     field_path,
                 )
                 raise UserError(
-                    _(
-                        "Filtering by confidential field '%(model)s.%(field)s' is "
-                        "not allowed for AI access."
-                    )
+                    _("Filtering by confidential field '%(model)s.%(field)s' is " "not allowed for AI access.")
                     % {"model": model_name, "field": field_path}
                 )
 
@@ -297,10 +281,7 @@ class TerpoAiDataGuard(models.AbstractModel):
             policy = self.get_path_policy(model_name, field_name, conf=conf)
             if policy[0] in ("block", "mask"):
                 raise UserError(
-                    _(
-                        "Sorting by confidential field '%(model)s.%(field)s' is "
-                        "not allowed for AI access."
-                    )
+                    _("Sorting by confidential field '%(model)s.%(field)s' is " "not allowed for AI access.")
                     % {"model": model_name, "field": field_name}
                 )
 
@@ -323,10 +304,7 @@ class TerpoAiDataGuard(models.AbstractModel):
                     field_name,
                 )
                 raise UserError(
-                    _(
-                        "AI is not allowed to write confidential field "
-                        "'%(model)s.%(field)s'."
-                    )
+                    _("AI is not allowed to write confidential field " "'%(model)s.%(field)s'.")
                     % {"model": model_name, "field": field_name}
                 )
 
@@ -371,9 +349,7 @@ class TerpoAiDataGuard(models.AbstractModel):
         if implementation == "odoo_record_creator":
             return self.sanitize_record_summaries(model_name, result)
         if implementation == "odoo_record_unlinker":
-            return self.sanitize_record_summaries(
-                model_name, result, list_key="deleted_records"
-            )
+            return self.sanitize_record_summaries(model_name, result, list_key="deleted_records")
         if implementation == "odoo_model_inspector":
             return self.sanitize_model_metadata(model_name, result)
         if implementation == "function" and tool.decorator_model:
@@ -431,9 +407,7 @@ class TerpoAiDataGuard(models.AbstractModel):
         conf = self.get_model_confidentiality(model_name)
 
         if "display_name" in result:
-            result["display_name"] = self.sanitize_display_name(
-                conf, result["display_name"]
-            )
+            result["display_name"] = self.sanitize_display_name(conf, result["display_name"])
 
         keys = []
         if list_key:
@@ -444,9 +418,7 @@ class TerpoAiDataGuard(models.AbstractModel):
             if isinstance(records, list):
                 for record in records:
                     if isinstance(record, dict) and "display_name" in record:
-                        record["display_name"] = self.sanitize_display_name(
-                            conf, record["display_name"]
-                        )
+                        record["display_name"] = self.sanitize_display_name(conf, record["display_name"])
         return result
 
     def sanitize_model_metadata(self, model_name, result):
@@ -465,9 +437,7 @@ class TerpoAiDataGuard(models.AbstractModel):
                 fields.pop(field_name, None)
                 hidden += 1
                 continue
-            if field_name == "display_name" and self.get_field_policy(conf, "name")[
-                0
-            ] in ("block", "mask"):
+            if field_name == "display_name" and self.get_field_policy(conf, "name")[0] in ("block", "mask"):
                 fields.pop(field_name, None)
                 hidden += 1
 
@@ -483,9 +453,7 @@ class TerpoAiDataGuard(models.AbstractModel):
             return payload
 
         if isinstance(payload, list):
-            return [
-                self.sanitize_payload(model_name, item, depth + 1) for item in payload
-            ]
+            return [self.sanitize_payload(model_name, item, depth + 1) for item in payload]
         if not isinstance(payload, dict):
             return payload
 
@@ -499,10 +467,7 @@ class TerpoAiDataGuard(models.AbstractModel):
             if (
                 isinstance(hint_value, str)
                 and hint_value in self.env
-                and (
-                    hint_key != "model"
-                    or "model" not in (model._fields if model is not None else {})
-                )
+                and (hint_key != "model" or "model" not in (model._fields if model is not None else {}))
             ):
                 nested_model = hint_value
                 break
@@ -657,9 +622,7 @@ class TerpoAiDataGuard(models.AbstractModel):
         if profile == "phone_last4":
             return re.sub(r"\d(?=(?:\D*\d){4})", "*", text)
         if profile == "name_initial":
-            return " ".join(
-                (part[0] + "***") if part else part for part in text.split(" ")
-            )
+            return " ".join((part[0] + "***") if part else part for part in text.split(" "))
         if profile == "number_range":
             return self._mask_number(text, profile, regex, replacement)
         if profile == "date_year":
@@ -724,19 +687,13 @@ class TerpoAiDataGuard(models.AbstractModel):
                 return None
             if not field.relational:
                 return field
-            current_model = (
-                self.env[field.comodel_name] if field.comodel_name in self.env else None
-            )
+            current_model = self.env[field.comodel_name] if field.comodel_name in self.env else None
         return field
 
     def _iter_domain_fields(self, domain):
         if not isinstance(domain, (list, tuple)):
             return
-        if (
-            len(domain) == 3
-            and isinstance(domain[0], str)
-            and domain[0] not in ("&", "|", "!")
-        ):
+        if len(domain) == 3 and isinstance(domain[0], str) and domain[0] not in ("&", "|", "!"):
             yield domain[0]
             return
         for item in domain:
@@ -777,10 +734,7 @@ class TerpoAiDataGuard(models.AbstractModel):
             model_name,
             self.env.user.id,
         )
-        raise UserError(
-            _("AI access to model '%s' is restricted by the confidentiality policy.")
-            % model_name
-        )
+        raise UserError(_("AI access to model '%s' is restricted by the confidentiality policy.") % model_name)
 
     def _deny_field(self, model_name, field_name):
         _logger.warning(

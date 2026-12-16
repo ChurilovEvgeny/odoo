@@ -29,11 +29,7 @@ class TerpoAiPromptTest(models.TransientModel):
                 value = context[key]
                 if field.relational:
                     value = str(value)
-                    context[key] = guard._mask_string(
-                        value, policy[1], policy[2], policy[3]
-                    )
+                    context[key] = guard._mask_string(value, policy[1], policy[2], policy[3])
                 else:
-                    context[key] = guard.mask_value(
-                        field, value, policy[1], policy[2], policy[3]
-                    )
+                    context[key] = guard.mask_value(field, value, policy[1], policy[2], policy[3])
         return context

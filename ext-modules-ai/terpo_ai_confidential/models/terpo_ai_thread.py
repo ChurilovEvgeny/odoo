@@ -78,16 +78,11 @@ class ConfidentialRelatedRecordProxy(RelatedRecordProxy):
                     policy[2],
                     policy[3],
                 )
-            return [
-                guard.sanitize_related_name(field.comodel_name, item.display_name)
-                for item in value
-            ]
+            return [guard.sanitize_related_name(field.comodel_name, item.display_name) for item in value]
 
         if field.type == "boolean":
             if policy[0] == "mask":
-                return guard.mask_value(
-                    field, value, policy[1], policy[2], policy[3]
-                )
+                return guard.mask_value(field, value, policy[1], policy[2], policy[3])
             return bool(value)
 
         if value is None or value is False:
@@ -146,11 +141,7 @@ class TerpoAiThread(models.Model):
             conf = guard.get_model_confidentiality(record._name)
             display_name = context.get("related_display_name")
             if conf["model_policy"] == "block":
-                context["related_display_name"] = (
-                    "[restricted]" if display_name else None
-                )
+                context["related_display_name"] = "[restricted]" if display_name else None
             elif display_name is not None:
-                context["related_display_name"] = guard.sanitize_display_name(
-                    conf, display_name
-                )
+                context["related_display_name"] = guard.sanitize_display_name(conf, display_name)
         return context
