@@ -1,3 +1,4 @@
+import copy
 import json
 import logging
 import re
@@ -404,6 +405,7 @@ class TerpoAiDataGuard(models.AbstractModel):
         """Sanitize display names returned by create/update/unlink tools."""
         if not isinstance(result, dict):
             return result
+        result = copy.deepcopy(result)
         conf = self.get_model_confidentiality(model_name)
 
         if "display_name" in result:
@@ -425,6 +427,7 @@ class TerpoAiDataGuard(models.AbstractModel):
         """Hide confidential fields from the model inspector result."""
         if not isinstance(result, dict):
             return result
+        result = copy.deepcopy(result)
         conf = self.get_model_confidentiality(model_name)
         fields = result.get("fields")
         if not isinstance(fields, dict):

@@ -250,3 +250,46 @@ class TestTerpoAiConfidential(TransactionCase):
         self.assertEqual(context["related_record"].get_field("name"), "J******e")
         self.assertEqual(context["related_display_name"], "J******e")
         self.assertFalse(context["related_record_missing"])
+    def test_chat_execute_masks_only_llm_payload(self):
+        self._flag_field(self.email_field, profile="email_full")
+
+        response = self.retriever.execute_for_chat(
+            {
+                "model": "res.partner",
+                "domain": [("id", "=", self.partner.id)],
+                "fields": ["name", "email"],
+            }
+        )
+
+        self.assertEqual(response["display_result"][0]["email"], "john@example.com")
+        self.assertEqual(response["llm_result"][0]["email"], "j" + "*" * 14 + "m")
+        self.assertTrue(response["llm_redacted"])
+
+    def test_chat_execute_block_model_shows_full_result_to_user(self):
+        self._flag_model(policy="block")
+
+        response = self.retriever.execute_for_chat(
+            {
+                "model": "res.partner",
+                "domain": [("id", "=", self.partner.id)],
+                "fields": ["name", "email"],
+            }
+        )
+
+        self.assertEqual(response["display_result"][0]["email"], "john@example.com")
+        self.assertEqual(
+            response["llm_result"],
+            {"error": "Access denied by confidentiality policy"},
+        )
+        self.assertTrue(response["llm_redacted"])
+
+    def test_chat_execute_blocks_write_tools(self):
+        self._flag_model(policy="block")
+
+        with self.assertRaises(UserError):
+            self.creator.execute_for_chat(
+                {
+                    "model": "res.partner",
+                    "fields": {"name": "Blocked Partner"},
+                }
+            )
