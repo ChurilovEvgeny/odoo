@@ -1,9 +1,12 @@
-import re
-
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
-from .common import MODEL_MASK_PROFILES
+from .common import (
+    MODEL_MASK_PROFILES,
+    POLICY_SELECTION,
+    RELATION_POLICY_SELECTION,
+    validate_custom_regex,
+)
 
 
 class TerpoAiConfidentialField(models.Model):
@@ -48,16 +51,6 @@ class TerpoAiConfidentialField(models.Model):
         compute="_compute_ttype",
         readonly=True,
     )
-    policy = fields.Selection(
-        [
-            ("block", "Block"),
-            ("mask", "Mask"),
-        ],
-        string="AI Access Policy",
-        default="mask",
-        required=True,
-        help="Block hides the field completely. Mask hides its value.",
-    )
     profile = fields.Selection(
         MODEL_MASK_PROFILES,
         string="Masking Profile",
@@ -74,6 +67,54 @@ class TerpoAiConfidentialField(models.Model):
         help="Replacement string for the custom regular expression.",
     )
 
+    read_policy = fields.Selection(
+        POLICY_SELECTION,
+        string="Read Policy",
+        default="inherit",
+        required=True,
+    )
+    write_policy = fields.Selection(
+        POLICY_SELECTION,
+        string="Write Policy",
+        default="inherit",
+        required=True,
+    )
+    search_policy = fields.Selection(
+        POLICY_SELECTION,
+        string="Search Policy",
+        default="inherit",
+        required=True,
+    )
+    group_by_policy = fields.Selection(
+        POLICY_SELECTION,
+        string="Group By Policy",
+        default="inherit",
+        required=True,
+    )
+    sort_policy = fields.Selection(
+        POLICY_SELECTION,
+        string="Sort Policy",
+        default="inherit",
+        required=True,
+    )
+    aggregate_policy = fields.Selection(
+        POLICY_SELECTION,
+        string="Aggregate Policy",
+        default="inherit",
+        required=True,
+    )
+    relation_policy = fields.Selection(
+        RELATION_POLICY_SELECTION,
+        string="Relation Policy",
+        default="inherit",
+        required=True,
+    )
+    preserve_id = fields.Boolean(
+        string="Preserve ID",
+        default=True,
+        help="Keep real record IDs for this relation. Disable to pseudonymize them per request.",
+    )
+
     _sql_constraints = [
         (
             "unique_config_field",
@@ -82,6 +123,7 @@ class TerpoAiConfidentialField(models.Model):
         ),
     ]
 
+    @api.depends("field_id", "field_id.ttype")
     def _compute_ttype(self):
         for record in self:
             record.ttype = record.field_id.ttype
@@ -92,14 +134,70 @@ class TerpoAiConfidentialField(models.Model):
             if record.field_id.model_id != record.config_id.model_id:
                 raise ValidationError(_("The selected field does not belong to the configured model."))
 
-    @api.constrains("policy", "profile", "regex")
-    def _check_mask_config(self):
+    @api.constrains("write_policy")
+    def _check_write_policy(self):
         for record in self:
-            if record.policy != "mask" or record.profile != "custom_regex":
+            if record.write_policy == "mask":
+                raise ValidationError(
+                    _("The 'mask' policy is not allowed for write operations on field '%s'.", record.field_name)
+                )
+
+    @api.constrains("profile", "regex")
+    def _check_custom_regex(self):
+        for record in self:
+            if record.profile != "custom_regex":
                 continue
             if not record.regex:
                 raise ValidationError(_("A masking regex is required for the custom regex profile."))
             try:
-                re.compile(record.regex)
-            except re.error as error:
+                validate_custom_regex(record.regex)
+            except ValueError as error:
                 raise ValidationError(_("Invalid masking regex: %(error)s", error=error)) from error
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()
+        for record, vals in zip(records, vals_list):
+            self._audit_field_change("field_config_create", record, list(vals.keys()))
+        return records
+
+    def write(self, vals):
+        result = super().write(vals)
+        self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()
+        for record in self:
+            record._audit_field_change("field_config_write", record, list(vals.keys()))
+        return result
+
+    def unlink(self):
+        info = [
+            (
+                record.config_id.model_id.model if record.config_id.model_id else None,
+                record.field_name,
+            )
+            for record in self
+        ]
+        result = super().unlink()
+        self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()
+        for model_name, field_name in info:
+            self.env["terpo.ai.confidential.audit.service"].log(
+                "allowed",
+                model_name=model_name,
+                operation="field_config_unlink",
+                reason_code="configuration_changed",
+                field_names=[field_name] if field_name else [],
+                source="config",
+                event_type="config",
+            )
+        return result
+
+    def _audit_field_change(self, operation, record, field_names=None):
+        self.env["terpo.ai.confidential.audit.service"].log(
+            "allowed",
+            model_name=record.config_id.model_id.model if record.config_id.model_id else None,
+            operation=operation,
+            reason_code="configuration_changed",
+            field_names=[record.field_name] if record.field_name else (field_names or []),
+            source="config",
+            event_type="config",
+        )

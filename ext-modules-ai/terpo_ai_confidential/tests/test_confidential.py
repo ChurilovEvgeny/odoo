@@ -1,7 +1,7 @@
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
-from ..models.terpo_ai_thread import ConfidentialRelatedRecordProxy
+from ..models.proxies.related_record_proxy import ConfidentialRelatedRecordProxy
 
 
 @tagged("post_install", "-at_install")
@@ -36,11 +36,30 @@ class TestTerpoAiConfidential(TransactionCase):
         cls.creator = cls.env.ref("terpo_ai_tool.terpo_ai_tool_odoo_record_creator")
         cls.inspector = cls.env.ref("terpo_ai_tool.terpo_ai_tool_odoo_model_inspector")
         cls.executor = cls.env.ref("terpo_ai_tool.terpo_ai_tool_odoo_model_method_executor")
-        cls.guard = cls.env["terpo.ai.data.guard"]
+        cls.sanitizer = cls.env["terpo.ai.confidential.data.sanitizer"]
+        cls.masking = cls.env["terpo.ai.confidential.masking.engine"]
+
+    def setUp(self):
+        super().setUp()
+        self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()
+        self.config.write(
+            {
+                "default_policy": "inherit",
+                "read_policy": "inherit",
+                "create_policy": "inherit",
+                "write_policy": "inherit",
+                "unlink_policy": "inherit",
+                "profile": "generic",
+                "regex": False,
+                "replacement": "***",
+            }
+        )
+        self.config.field_ids.unlink()
 
     def _flag_field(self, field, policy="mask", profile="generic"):
         vals = {
-            "policy": policy,
+            "read_policy": policy,
+            "write_policy": "block" if policy in ("mask", "block") else "allow",
             "profile": profile,
         }
         policy_record = self.config.field_ids.filtered(lambda line: line.field_id == field)
@@ -58,8 +77,7 @@ class TestTerpoAiConfidential(TransactionCase):
     def _flag_model(self, policy="block"):
         self.config.write(
             {
-                "confidential": True,
-                "policy": policy,
+                "default_policy": policy,
                 "profile": "generic",
             }
         )
@@ -78,7 +96,8 @@ class TestTerpoAiConfidential(TransactionCase):
             {
                 "config_id": self.config.id,
                 "field_id": self.email_field.id,
-                "policy": "mask",
+                "read_policy": "mask",
+                "write_policy": "block",
                 "profile": "email_full",
             }
         )
@@ -100,7 +119,7 @@ class TestTerpoAiConfidential(TransactionCase):
     def test_blocked_field_is_omitted_from_all_fields(self):
         self._flag_field(self.email_field, policy="block")
 
-        result = self.guard.sanitize_rows(
+        result = self.sanitizer.sanitize_rows(
             "res.partner",
             [
                 {
@@ -193,7 +212,7 @@ class TestTerpoAiConfidential(TransactionCase):
                 }
             )
 
-    def test_related_record_proxy_uses_guard(self):
+    def test_related_record_proxy_uses_policy_engine(self):
         self._flag_field(self.email_field, profile="email_full")
         proxy = ConfidentialRelatedRecordProxy(self.partner)
 
@@ -210,13 +229,13 @@ class TestTerpoAiConfidential(TransactionCase):
     def test_custom_payload_is_sanitized(self):
         self._flag_field(self.email_field, profile="email_full")
 
-        payload = self.guard.sanitize_payload(
-            "res.partner",
+        payload = self.sanitizer.sanitize(
             {
                 "name": "John Doe",
                 "email": "john@example.com",
                 "nested": {"email": "john@example.com"},
             },
+            model_name="res.partner",
         )
 
         self.assertEqual(payload["name"], "John Doe")
@@ -227,15 +246,15 @@ class TestTerpoAiConfidential(TransactionCase):
         phone_field = self.env["res.partner"]._fields["phone"]
 
         self.assertEqual(
-            self.guard.mask_value(email_field, "john@example.com", "email_domain"),
+            self.masking.mask_value(email_field, "john@example.com", "email_domain"),
             "j***@example.com",
         )
         self.assertEqual(
-            self.guard.mask_value(phone_field, "+7 999 123-45-67", "phone_last4"),
+            self.masking.mask_value(phone_field, "+7 999 123-45-67", "phone_last4"),
             "+* *** ***-45-67",
         )
 
-    def test_thread_context_uses_guard(self):
+    def test_thread_context_is_sanitized(self):
         self._flag_field(self.name_field, profile="generic")
         self.partner.write({"name": "John Doe"})
         thread = self.env["terpo.ai.thread"].create(
@@ -250,6 +269,7 @@ class TestTerpoAiConfidential(TransactionCase):
         self.assertEqual(context["related_record"].get_field("name"), "J******e")
         self.assertEqual(context["related_display_name"], "J******e")
         self.assertFalse(context["related_record_missing"])
+
     def test_chat_execute_masks_only_llm_payload(self):
         self._flag_field(self.email_field, profile="email_full")
 
@@ -265,23 +285,19 @@ class TestTerpoAiConfidential(TransactionCase):
         self.assertEqual(response["llm_result"][0]["email"], "j" + "*" * 14 + "m")
         self.assertTrue(response["llm_redacted"])
 
-    def test_chat_execute_block_model_shows_full_result_to_user(self):
+    def test_chat_execute_block_model_does_not_execute_for_ui(self):
         self._flag_model(policy="block")
 
-        response = self.retriever.execute_for_chat(
-            {
-                "model": "res.partner",
-                "domain": [("id", "=", self.partner.id)],
-                "fields": ["name", "email"],
-            }
-        )
-
-        self.assertEqual(response["display_result"][0]["email"], "john@example.com")
-        self.assertEqual(
-            response["llm_result"],
-            {"error": "Access denied by confidentiality policy"},
-        )
-        self.assertTrue(response["llm_redacted"])
+        with self.assertRaises(UserError):
+            self.retriever.execute_for_chat(
+                {
+                    "model": "res.partner",
+                    "domain": [("id", "=", self.partner.id)],
+                    "fields": ["name", "email"],
+                }
+            )
+        self.partner.invalidate_recordset()
+        self.assertEqual(self.partner.email, "john@example.com")
 
     def test_chat_execute_blocks_write_tools(self):
         self._flag_model(policy="block")

@@ -7,8 +7,9 @@
             <list>
                 <field name="name" />
                 <field name="model_id" />
-                <field name="confidential" />
-                <field name="policy" optional="show" />
+                <field name="default_policy" optional="show" />
+                <field name="read_policy" optional="show" />
+                <field name="write_policy" optional="hide" />
                 <field name="profile" optional="hide" />
                 <field name="field_count" />
             </list>
@@ -26,46 +27,61 @@
                             <field name="name" readonly="1" />
                         </h1>
                     </div>
+                    <div class="alert alert-warning" role="alert" invisible="not security_warnings">
+                        <field name="security_warnings" readonly="1" nolabel="1" />
+                    </div>
                     <group>
-                        <group>
+                        <group string="Model Policy">
                             <field name="model_id" options="{'no_create': True}" />
-                            <field name="confidential" />
-                            <field
-                name="policy"
-                invisible="not confidential"
-              />
-                            <field
-                name="profile"
-                invisible="not confidential or policy != 'mask'"
-              />
-                        </group>
-                        <group>
-                            <field
-                name="regex"
-                invisible="not confidential or policy != 'mask' or profile != 'custom_regex'"
-              />
-                            <field
-                name="replacement"
-                invisible="not confidential or policy != 'mask' or profile != 'custom_regex'"
-              />
+                            <field name="default_policy" />
+                            <field name="profile" />
+                            <field name="regex" invisible="profile != 'custom_regex'" />
+                            <field name="replacement" invisible="profile != 'custom_regex'" />
                             <field name="note" />
                         </group>
+                        <group string="Relation and Group Settings">
+                            <field name="strict_relations" />
+                            <field name="preserve_record_ids" />
+                            <field name="allow_inspection" />
+                            <field name="allow_method_execution" />
+                            <field name="allow_group_ids" widget="many2many_tags" />
+                        </group>
                     </group>
-                    <div class="text-muted mt-2">
-                        <p class="mb-1">
-                            The model policy is applied only to fields without a
-                            field-level policy. Field policies are configured below.
-                        </p>
-                    </div>
                     <notebook>
-                        <page string="Fields" name="fields">
+                        <page string="Operation Policies" name="operation_policies">
+                            <group>
+                                <group>
+                                    <field name="read_policy" />
+                                    <field name="create_policy" />
+                                </group>
+                                <group>
+                                    <field name="write_policy" />
+                                    <field name="unlink_policy" />
+                                </group>
+                            </group>
+                            <div class="text-muted mt-2">
+                                <p class="mb-1">
+                                    Model policies are inherited by fields unless a field-level policy is set.
+                                    The 'mask' policy is not allowed for create, write and unlink operations.
+                                    Policy 'allow' never bypasses standard Odoo ACLs and record rules.
+                                </p>
+                            </div>
+                        </page>
+                        <page string="Field Policies" name="fields">
                             <field name="field_ids" nolabel="1">
                                 <list editable="bottom">
                                     <field name="model_id" column_invisible="1" />
                                     <field name="field_id" options="{'no_create': True}" />
                                     <field name="ttype" readonly="1" optional="hide" />
                                     <field name="field_description" readonly="1" optional="hide" />
-                                    <field name="policy" />
+                                    <field name="read_policy" />
+                                    <field name="write_policy" />
+                                    <field name="search_policy" optional="hide" />
+                                    <field name="group_by_policy" optional="hide" />
+                                    <field name="sort_policy" optional="hide" />
+                                    <field name="aggregate_policy" optional="hide" />
+                                    <field name="relation_policy" optional="hide" />
+                                    <field name="preserve_id" optional="hide" />
                                     <field name="profile" />
                                     <field name="regex" optional="hide" />
                                     <field name="replacement" optional="hide" />
@@ -87,18 +103,18 @@
                 No confidentiality configurations
             </p>
             <p>
-                Create a configuration, select an Odoo model, then add the fields
-                that must be blocked or masked for AI access.
+                Create a configuration, select an Odoo model, configure model and field
+                policies, then assign tool security contracts and review audit events.
             </p>
         </field>
     </record>
 
     <menuitem
-    id="menu_terpo_ai_confidential"
-    name="Confidentiality"
-    parent="terpo_ai.menu_ai_section_config"
-    action="action_terpo_ai_confidential"
-    sequence="45"
-    groups="terpo_ai_confidential.group_terpo_ai_confidential_manager"
-  />
+        id="menu_terpo_ai_confidential"
+        name="Confidentiality"
+        parent="terpo_ai.menu_ai_section_config"
+        action="action_terpo_ai_confidential"
+        sequence="45"
+        groups="terpo_ai_confidential.group_terpo_ai_confidential_manager,base.group_system"
+    />
 </odoo>

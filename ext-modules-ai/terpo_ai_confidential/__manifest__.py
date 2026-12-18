@@ -1,6 +1,6 @@
 {
     "name": "TERPO AI Confidential",
-    "version": "18.0.1.0.0",
+    "version": "18.0.4.0.0",
     "category": "Technical",
     "summary": "Confidentiality policies for Odoo data exposed to LLM chats and MCP",
     "description": (
@@ -26,7 +26,15 @@
     "license": "LGPL-3",
     "depends": ["terpo_ai_tool", "terpo_ai_thread", "terpo_ai_assistant"],
     "llm_source_modules": ["terpo_llm_assistant_confidential", "llm_assistant", "llm_tool", "llm_thread"],
-    "data": ["security/security.xml", "security/ir.model.access.csv", "views/terpo_ai_confidential_views.xml"],
+    "post_init_hook": "post_init_hook",
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "data/terpo_ai_confidential_cron.xml",
+        "views/terpo_ai_confidential_views.xml",
+        "views/terpo_ai_confidential_tool_views.xml",
+        "views/terpo_ai_confidential_audit_views.xml",
+    ],
     "installable": True,
     "application": False,
     "auto_install": False,

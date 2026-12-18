@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_terpo_ai_tool_tree_confidential" model="ir.ui.view">
+        <field name="name">terpo.ai.tool.tree.confidential</field>
+        <field name="model">terpo.ai.tool</field>
+        <field name="inherit_id" ref="terpo_ai_tool.view_terpo_ai_tool_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='implementation']" position="after">
+                <field name="security_contract_state" widget="badge" optional="show"
+                       decoration-success="security_contract_state == 'configured'"
+                       decoration-warning="security_contract_state == 'unconfigured'"
+                       decoration-danger="security_contract_state == 'blocked'" />
+                <field name="confidential_mode" optional="hide" />
+                <field name="confidential_blocked" optional="hide" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_terpo_ai_tool_form_confidential" model="ir.ui.view">
+        <field name="name">terpo.ai.tool.form.confidential</field>
+        <field name="model">terpo.ai.tool</field>
+        <field name="inherit_id" ref="terpo_ai_tool.view_terpo_ai_tool_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Confidentiality" name="confidentiality">
+                    <div class="alert alert-warning" role="alert" invisible="security_contract_state != 'unconfigured'">
+                        The tool has no complete security contract and is blocked by default.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not confidential_blocked">
+                        This tool is explicitly blocked (highest priority denial).
+                    </div>
+                    <group>
+                        <group string="Security Contract">
+                            <field name="security_contract_state" widget="badge"
+                                   decoration-success="security_contract_state == 'configured'"
+                                   decoration-warning="security_contract_state == 'unconfigured'"
+                                   decoration-danger="security_contract_state == 'blocked'" />
+                            <field name="confidential_mode" />
+                            <field name="confidential_contract_active" />
+                            <field name="confidential_blocked" />
+                        </group>
+                        <group string="Approval">
+                            <field name="confidential_requires_admin_approval" />
+                            <field name="confidential_admin_approved" />
+                            <field name="confidential_note" />
+                        </group>
+                    </group>
+                    <group string="Permissions">
+                        <group>
+                            <field name="confidential_allow_all_models" />
+                            <field name="confidential_allowed_model_ids" widget="many2many_tags" />
+                            <field name="confidential_allowed_operations" />
+                        </group>
+                        <group>
+                            <field name="confidential_allowed_fields" />
+                        </group>
+                    </group>
+                    <group>
+                        <field name="confidential_allowed_methods" />
+                        <field name="confidential_constraints_json" />
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_terpo_ai_tool_search_confidential" model="ir.ui.view">
+        <field name="name">terpo.ai.tool.search.confidential</field>
+        <field name="model">terpo.ai.tool</field>
+        <field name="inherit_id" ref="terpo_ai_tool.view_terpo_ai_tool_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='requires_consent']" position="after">
+                <separator />
+                <filter name="confidential_unconfigured" string="Unconfigured security contract"
+                        domain="[('security_contract_state', '=', 'unconfigured')]" />
+                <filter name="confidential_blocked" string="Blocked by security contract"
+                        domain="[('security_contract_state', '=', 'blocked')]" />
+                <filter name="confidential_trusted" string="Trusted contract"
+                        domain="[('confidential_mode', '=', 'trusted')]" />
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter name="group_by_security_contract" string="Security Contract"
+                        context="{'group_by': 'security_contract_state'}" />
+                <filter name="group_by_confidential_mode" string="Security Mode"
+                        context="{'group_by': 'confidential_mode'}" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="terpo_ai_tool.menu_terpo_ai_tool" model="ir.ui.menu">
+        <field name="groups_id" eval="[(4, ref('terpo_ai_confidential.group_terpo_ai_confidential_manager'))]" />
+    </record>
+</odoo>

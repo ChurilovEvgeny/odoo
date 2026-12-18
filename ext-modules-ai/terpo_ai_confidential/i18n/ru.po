@@ -4,16 +4,47 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 18.0\n"
+"Project-Id-Version: Odoo Server 18.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 08:15+0000\n"
-"PO-Revision-Date: 2026-12-16 08:15+0000\n"
+"POT-Creation-Date: 2026-12-18 15:08+0000\n"
+"PO-Revision-Date: 2026-12-18 15:08+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "'fields' must be a dictionary."
+msgstr "'fields' должен быть словарём."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "'fields' must be a list of field names."
+msgstr "'fields' должен быть списком имён полей."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "'order' must be a string."
+msgstr "'order' должен быть строкой."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "'records' must be a list of dictionaries."
+msgstr "'records' должен быть списком словарей."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "'values' must be a dictionary."
+msgstr "'values' должен быть словарём."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.constraint,message:terpo_ai_confidential.constraint_terpo_ai_confidential_unique_model
@@ -27,6 +58,7 @@ msgstr "Для этого поля уже существует политика 
 
 #. module: terpo_ai_confidential
 #. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/masking_engine.py:0
 #: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
 #: code:addons/terpo_ai_confidential/models/terpo_ai_confidential_field.py:0
 msgid "A masking regex is required for the custom regex profile."
@@ -35,28 +67,204 @@ msgstr ""
 "маскирования."
 
 #. module: terpo_ai_confidential
-#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__policy
-#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__policy
-msgid "AI Access Policy"
-msgstr "Политика доступа ИИ"
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "A prompt value exceeds the allowed length."
+msgstr "Значение промпта превышает допустимую длину."
 
 #. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "A string value exceeds the allowed length."
+msgstr "Строковое значение превышает допустимую длину."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "A trusted tool requires explicit administrator approval."
+msgstr "Доверенный инструмент требует явного одобрения администратора."
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_request
+msgid "AI Request Log"
+msgstr "Журнал запросов к ИИ"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "AI access is restricted by user groups for model '%s'."
+msgstr "Доступ ИИ ограничен группами пользователей для модели '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
 msgid "AI access to confidential field '%(model)s.%(field)s' is restricted."
 msgstr "Доступ ИИ к конфиденциальному полю '%(model)s.%(field)s' ограничен."
 
 #. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
-msgid "AI access to model '%s' is restricted by the confidentiality policy."
-msgstr "Доступ ИИ к модели '%s' ограничен политикой конфиденциальности."
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "AI access to model '%s' is blocked by the confidentiality policy."
+msgstr "Доступ ИИ к модели '%s' заблокирован политикой конфиденциальности."
 
 #. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "AI access to related model '%s' is restricted."
+msgstr "Доступ ИИ к связанной модели '%s' ограничен."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "AI is not allowed to use confidential field '%(model)s.%(field)s'."
+msgstr ""
+"ИИ не разрешено использовать конфиденциальное поле '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
 msgid "AI is not allowed to write confidential field '%(model)s.%(field)s'."
 msgstr "ИИ запрещено изменять конфиденциальное поле '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_blocked
+msgid "Absolute tool denial (highest priority)."
+msgstr "Абсолютный запрет инструмента (наивысший приоритет)."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Access is blocked by the confidentiality policy."
+msgstr "Доступ заблокирован политикой конфиденциальности."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Access to related model '%s' is blocked."
+msgstr "Доступ к связанной модели '%s' заблокирован."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Active"
+msgstr "Активен"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_constraints_json
+msgid "Additional Constraints (JSON)"
+msgstr "Дополнительные ограничения (JSON)"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_admin_approved
+msgid "Admin Approved"
+msgstr "Одобрено администратором"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__aggregate_policy
+msgid "Aggregate Policy"
+msgstr "Политика агрегации"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Aggregating confidential field '%(model)s.%(field)s' is not allowed."
+msgstr "Агрегация конфиденциального поля '%(model)s.%(field)s' не разрешена."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__create_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__default_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__read_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__unlink_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__write_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__aggregate_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__group_by_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__read_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__search_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__sort_policy__allow
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__write_policy__allow
+msgid "Allow"
+msgstr "Разрешить"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_allow_all_models
+msgid "Allow All Models"
+msgstr "Разрешить все модели"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__allow_inspection
+msgid "Allow Inspection"
+msgstr "Разрешить инспекцию"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__allow_method_execution
+msgid "Allow Method Execution"
+msgstr "Разрешить выполнение методов"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__allow_inspection
+msgid "Allow the AI model inspector to inspect this model metadata."
+msgstr "Разрешить инспектору моделей ИИ просматривать метаданные этой модели."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__allow_method_execution
+msgid ""
+"Allow the model method executor tool on this model (still restricted by the "
+"tool method allowlist)."
+msgstr ""
+"Разрешить инструмент выполнения методов модели для этой модели (с учётом "
+"allowlist методов инструмента)."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__decision__allowed
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Allowed"
+msgstr "Разрешено"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_fields
+msgid "Allowed Fields (JSON)"
+msgstr "Разрешённые поля (JSON)"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__allow_group_ids
+msgid "Allowed Groups"
+msgstr "Разрешённые группы"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_methods
+msgid "Allowed Methods (JSON)"
+msgstr "Разрешённые методы (JSON)"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_model_ids
+msgid "Allowed Models"
+msgstr "Разрешённые модели"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_operations
+msgid "Allowed Operations"
+msgstr "Разрешённые операции"
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_form_confidential
+msgid "Approval"
+msgstr "Одобрение"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__archived
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Archived"
+msgstr "Архивировано"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__archived_date
+msgid "Archived On"
+msgstr "Дата архивации"
+
+#. module: terpo_ai_confidential
+#: model:ir.ui.menu,name:terpo_ai_confidential.menu_terpo_ai_confidential_audit
+msgid "Audit"
+msgstr "Аудит"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__binary_omit
@@ -65,38 +273,61 @@ msgid "Binary (omit)"
 msgstr "Бинарные данные (пропускать)"
 
 #. module: terpo_ai_confidential
-#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__policy__block
-#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__create_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__default_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__read_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__unlink_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__write_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__aggregate_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__group_by_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__read_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__search_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__sort_policy__block
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__write_policy__block
 msgid "Block"
 msgstr "Блокировать"
 
 #. module: terpo_ai_confidential
-#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__policy
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__decision__blocked
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Blocked"
+msgstr "Заблокировано"
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_search_confidential
+msgid "Blocked by security contract"
+msgstr "Заблокировано контрактом безопасности"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Clearing related records is disabled for '%(model)s.%(field)s'."
+msgstr "Очистка связанных записей отключена для '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_operations
 msgid ""
-"Block denies all AI access to the model. Mask hides field values using the "
-"configured masking profile."
+"Comma-separated operations: read, create, write, unlink, inspection, "
+"method_execution, execute."
 msgstr ""
-"Block запрещает ИИ доступ к модели. Mask скрывает значения полей с помощью "
-"настроенного профиля маскирования."
-
-#. module: terpo_ai_confidential
-#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential_field__policy
-msgid "Block hides the field completely. Mask hides its value."
-msgstr "Block полностью скрывает поле. Mask скрывает его значение."
-
-#. module: terpo_ai_confidential
-#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__confidential
-msgid "Confidential for AI"
-msgstr "Конфиденциально для ИИ"
+"Операции через запятую: read, create, write, unlink, inspection, "
+"method_execution, execute."
 
 #. module: terpo_ai_confidential
 #: model:ir.actions.act_window,name:terpo_ai_confidential.action_terpo_ai_confidential
 #: model:ir.ui.menu,name:terpo_ai_confidential.menu_terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_form_confidential
 msgid "Confidentiality"
 msgstr "Конфиденциальность"
 
 #. module: terpo_ai_confidential
+#: model:ir.actions.act_window,name:terpo_ai_confidential.action_terpo_ai_confidential_audit
+msgid "Confidentiality Audit"
+msgstr "Аудит конфиденциальности"
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__note
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_note
 msgid "Confidentiality Note"
 msgstr "Примечание о конфиденциальности"
 
@@ -107,22 +338,46 @@ msgid "Configuration"
 msgstr "Конфигурация"
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__config
+msgid "Configuration Change"
+msgstr "Изменение конфигурации"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__context
+msgid "Context Sanitization"
+msgstr "Очистка контекста"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__create_policy
+msgid "Create Policy"
+msgstr "Политика создания"
+
+#. module: terpo_ai_confidential
 #: model_terms:ir.actions.act_window,help:terpo_ai_confidential.action_terpo_ai_confidential
 msgid ""
-"Create a configuration, select an Odoo model, then add the fields\n"
-"                that must be blocked or masked for AI access."
+"Create a configuration, select an Odoo model, configure model and field\n"
+"                policies, then assign tool security contracts and review audit events."
 msgstr ""
-"Создайте конфигурацию, выберите модель Odoo и добавьте поля,\n"
-"                которые должны быть заблокированы или замаскированы для доступа ИИ."
+"Создайте конфигурацию, выберите модель Odoo, настройте политики модели и "
+"полей, затем назначьте контракты безопасности инструментов и просматривайте "
+"события аудита."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Create values must be a dictionary."
+msgstr "Значения создания должны быть словарём."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__create_uid
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__create_uid
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__create_uid
 msgid "Created by"
 msgstr "Создано пользователем"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__create_date
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__create_date
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__create_date
 msgid "Created on"
 msgstr "Создано"
@@ -135,13 +390,52 @@ msgstr "Пользовательское регулярное выражение
 
 #. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
-msgid ""
-"Custom tool '%(tool)s' is not allowed on model '%(model)s' because it has "
-"confidentiality restrictions."
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Custom execute tool '%s' requires an approved trusted contract."
 msgstr ""
-"Пользовательский инструмент '%(tool)s' не разрешён для модели '%(model)s', "
-"так как на неё распространяются ограничения конфиденциальности."
+"Пользовательский execute-инструмент '%s' требует одобренного доверенного "
+"контракта."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid ""
+"Custom regular expressions are restricted; prefer built-in masking profiles."
+msgstr ""
+"Пользовательские регулярные выражения ограничены; предпочитайте встроенные "
+"профили маскирования."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Custom tool '%s' has no declared operation."
+msgstr "У пользовательского инструмента '%s' не объявлена операция."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid ""
+"Custom tool '%s' has no declared schema and its result cannot be sanitized."
+msgstr ""
+"У пользовательского инструмента '%s' нет объявленной схемы, его результат "
+"нельзя безопасно очистить."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid ""
+"Custom tool '%s' without a declared model requires an approved trusted "
+"contract."
+msgstr ""
+"Пользовательский инструмент '%s' без объявленной модели требует одобренного "
+"доверенного контракта."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_form
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_tree
+msgid "Date"
+msgstr "Дата"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__date_year
@@ -150,15 +444,80 @@ msgid "Date (keep year)"
 msgstr "Дата (оставить год)"
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__decision
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_form
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Decision"
+msgstr "Решение"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_tool__confidential_mode__declarative
+msgid "Declarative"
+msgstr "Декларативный"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_allow_all_models
+msgid ""
+"Declarative tools may allow all models subject to model policies. Ignored "
+"for Restricted tools."
+msgstr ""
+"Декларативные инструменты могут разрешать все модели с учётом политик "
+"моделей. Игнорируется для ограниченных инструментов."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_mode
+msgid ""
+"Declarative: explicitly declares models, operations, fields and methods. "
+"Restricted: explicitly assigned permissions without arbitrary models. "
+"Trusted: privileged tool requiring explicit administrator approval."
+msgstr ""
+"Декларативный: явно объявляет модели, операции, поля и методы. Ограниченный:"
+" явно назначенные разрешения без произвольных моделей. Доверенный: "
+"привилегированный инструмент, требующий явного одобрения администратора."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid ""
+"Default 'mask' policy cannot be inherited by write operations; explicit "
+"policies are required."
+msgstr ""
+"Политика 'mask' по умолчанию не может наследоваться операциями записи; "
+"требуются явные политики."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__default_policy
+msgid "Default Policy"
+msgstr "Политика по умолчанию"
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__profile
 msgid "Default masking profile applied to the fields of this model."
 msgstr "Профиль маскирования по умолчанию для полей этой модели."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__display_name
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__display_name
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__display_name
 msgid "Display Name"
 msgstr "Отображаемое имя"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Domain field '%(model)s.%(field)s' does not exist."
+msgstr "Поле домена '%(model)s.%(field)s' не существует."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__duration_ms
+msgid "Duration (ms)"
+msgstr "Длительность (мс)"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Either 'fields' or 'records' must be provided."
+msgstr "Необходимо указать 'fields' или 'records'."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__email_full
@@ -173,9 +532,76 @@ msgid "Email (keep domain)"
 msgstr "Email (оставить домен)"
 
 #. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_form
+msgid "Event"
+msgstr "Событие"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__event_type
+msgid "Event Type"
+msgstr "Тип события"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Execution of private method '%s' is not allowed."
+msgstr "Выполнение приватного метода '%s' не разрешено."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_blocked
+msgid "Explicitly Blocked"
+msgstr "Явно заблокирован"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "External payload schema is unknown; the payload is blocked."
+msgstr "Схема внешней полезной нагрузки неизвестна; передача заблокирована."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__default_policy
+msgid ""
+"Fallback policy for operations that inherit their setting. When set to "
+"inherit, the global default model policy is used."
+msgstr ""
+"Резервная политика для операций, наследующих настройку. При значении inherit"
+" используется глобальная политика модели по умолчанию."
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__field_id
 msgid "Field"
 msgstr "Поле"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_tool.py:0
+msgid "Field '%(field)s' must contain valid JSON: %(error)s"
+msgstr "Поле '%(field)s' должно содержать корректный JSON: %(error)s"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Field '%(model)s.%(field)s' does not exist."
+msgstr "Поле '%(model)s.%(field)s' не существует."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Field '%(model)s.%(field)s' is not relational and cannot be traversed."
+msgstr ""
+"Поле '%(model)s.%(field)s' не является реляционным и не может быть пройдено."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Field '%(model)s.%(field)s' is not relational."
+msgstr "Поле '%(model)s.%(field)s' не является реляционным."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_tool.py:0
+msgid "Field '%s' must contain a JSON object."
+msgstr "Поле '%s' должно содержать JSON-объект."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__field_count
@@ -193,9 +619,25 @@ msgid "Field Name"
 msgstr "Имя поля"
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__field_names
+msgid "Field Names"
+msgstr "Имена полей"
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
+msgid "Field Policies"
+msgstr "Политики полей"
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__ttype
 msgid "Field Type"
 msgstr "Тип поля"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Field name is required."
+msgstr "Требуется имя поля."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__field_ids
@@ -204,13 +646,12 @@ msgstr "Политики уровня полей, уточняющие или у
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__field_ids
-#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
 msgid "Fields"
 msgstr "Поля"
 
 #. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
 msgid ""
 "Filtering by confidential field '%(model)s.%(field)s' is not allowed for AI "
 "access."
@@ -225,19 +666,105 @@ msgid "Generic"
 msgstr "Общий"
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__group_by_policy
+msgid "Group By Policy"
+msgstr "Политика группировки"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Grouping by confidential field '%(model)s.%(field)s' is not allowed."
+msgstr ""
+"Группировка по конфиденциальному полю '%(model)s.%(field)s' не разрешена."
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__id
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__id
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__id
 msgid "ID"
 msgstr "ID"
 
 #. module: terpo_ai_confidential
-#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__confidential
-msgid ""
-"If enabled, the model-level policy is applied to every field that does not "
-"have its own field policy."
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__allow_group_ids
+msgid "If set, only users in these groups may access the model through AI."
 msgstr ""
-"Если включено, политика модели применяется ко всем полям, для которых не "
-"задана отдельная политика."
+"Если задано, доступ к модели через ИИ имеют только пользователи из этих "
+"групп."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_contract_active
+msgid "Inactive security contracts block the tool."
+msgstr "Неактивные контракты безопасности блокируют инструмент."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__create_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__default_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__read_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__unlink_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__write_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__aggregate_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__group_by_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__read_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__relation_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__search_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__sort_policy__inherit
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__write_policy__inherit
+msgid "Inherit"
+msgstr "Наследовать"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Inspection is blocked."
+msgstr "Инспекция заблокирована."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Inspection of model '%s' is disabled by the confidentiality policy."
+msgstr "Инспекция модели '%s' отключена политикой конфиденциальности."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid aggregate expression '%s'."
+msgstr "Некорректное выражение агрегации '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid aggregate expression."
+msgstr "Некорректное выражение агрегации."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid domain field '%(model)s.%(field)s'."
+msgstr "Некорректное поле домена '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid domain field."
+msgstr "Некорректное поле домена."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid domain operator: %s"
+msgstr "Некорректный оператор домена: %s"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid field name in read request."
+msgstr "Некорректное имя поля в запросе чтения."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid groupby expression."
+msgstr "Некорректное выражение группировки."
 
 #. module: terpo_ai_confidential
 #. odoo-python
@@ -245,6 +772,54 @@ msgstr ""
 #: code:addons/terpo_ai_confidential/models/terpo_ai_confidential_field.py:0
 msgid "Invalid masking regex: %(error)s"
 msgstr "Недопустимое регулярное выражение маскирования: %(error)s"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid order clause '%s'."
+msgstr "Некорректное условие сортировки '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid relational command."
+msgstr "Некорректная реляционная команда."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Invalid write field name."
+msgstr "Некорректное имя поля записи."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_methods
+msgid "JSON mapping model name (or '*') to a list of allowed method names."
+msgstr ""
+"JSON-сопоставление имени модели (или '*') со списком разрешённых методов."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_allowed_fields
+msgid ""
+"JSON mapping model name to a list of allowed fields, or '*' for all models. "
+"An empty object means all fields are allowed subject to field policies."
+msgstr ""
+"JSON-сопоставление имени модели со списком разрешённых полей или '* ' для "
+"всех моделей. Пустой объект означает, что все поля разрешены с учётом "
+"политик полей."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential_field__preserve_id
+msgid ""
+"Keep real record IDs for this relation. Disable to pseudonymize them per "
+"request."
+msgstr ""
+"Сохранять реальные ID записей для этой связи. Отключите для псевдонимизации "
+"в рамках запроса."
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_assistant
+msgid "LLM Assistant"
+msgstr "LLM-ассистент"
 
 #. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_field
@@ -257,9 +832,9 @@ msgid "LLM Confidentiality Configuration"
 msgstr "Конфигурация конфиденциальности LLM"
 
 #. module: terpo_ai_confidential
-#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_data_guard
-msgid "LLM Data Confidentiality Guard"
-msgstr "Защита данных конфиденциальности LLM"
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_prompt
+msgid "LLM Prompt Template"
+msgstr "Шаблон LLM-промпта"
 
 #. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_prompt_test
@@ -268,21 +843,57 @@ msgstr "Мастер тестирования LLM-промптов"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__write_uid
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__write_uid
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__write_uid
 msgid "Last Updated by"
 msgstr "Последнее изменение пользователем"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__write_date
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__write_date
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__write_date
 msgid "Last Updated on"
 msgstr "Последнее изменение"
 
 #. module: terpo_ai_confidential
-#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__policy__mask
-#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__policy__mask
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Link command requires a record id."
+msgstr "Команда связи требует ID записи."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Linking records of restricted model '%s' is not allowed."
+msgstr "Связывание записей ограниченной модели '%s' не разрешено."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Linking related records is disabled for '%(model)s.%(field)s'."
+msgstr "Связывание связанных записей отключено для '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__create_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__default_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__read_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__unlink_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__write_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__aggregate_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__group_by_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__read_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__relation_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__search_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__sort_policy__mask
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__write_policy__mask
 msgid "Mask"
 msgstr "Маскировать"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__decision__masked
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Masked"
+msgstr "Замаскировано"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__profile
@@ -303,10 +914,117 @@ msgid "Masking Replacement"
 msgstr "Замена при маскировании"
 
 #. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/masking_engine.py:0
+msgid "Masking failed: %s"
+msgstr "Маскирование не удалось: %s"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Masking is not allowed for write operations on '%(model)s.%(field)s'."
+msgstr ""
+"Маскирование не разрешено для операций записи в '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid ""
+"Masking is not allowed for write operations on field '%(model)s.%(field)s'."
+msgstr ""
+"Маскирование не разрешено для операций записи в поле '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid "Metadata inspection is disabled for this model."
+msgstr "Инспекция метаданных отключена для этой модели."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid ""
+"Method '%(method)s' is not allowed for AI execution on model '%(model)s'."
+msgstr ""
+"Метод '%(method)s' не разрешён для выполнения ИИ на модели '%(model)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid ""
+"Method execution is allowed; only explicitly allowlisted methods are "
+"executed."
+msgstr ""
+"Выполнение методов разрешено; выполняются только методы из явного allowlist."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Method execution is blocked for model '%s'."
+msgstr "Выполнение методов заблокировано для модели '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid ""
+"Method execution is disabled for model '%s' by the confidentiality policy."
+msgstr ""
+"Выполнение методов отключено для модели '%s' политикой конфиденциальности."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Method name is required."
+msgstr "Требуется имя метода."
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__model_id
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__model_name
 #: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__model_id
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
 msgid "Model"
 msgstr "Модель"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Model '%s' does not exist in the Odoo environment."
+msgstr "Модель '%s' не существует в окружении Odoo."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Model '%s' does not exist or is not accessible for AI."
+msgstr "Модель '%s' не существует или недоступна для ИИ."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Model '%s' does not exist."
+msgstr "Модель '%s' не существует."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
+msgid "Model Policy"
+msgstr "Политика модели"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Model name is required."
+msgstr "Требуется имя модели."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
+msgid ""
+"Model policies are inherited by fields unless a field-level policy is set.\n"
+"                                    The 'mask' policy is not allowed for create, write and unlink operations.\n"
+"                                    Policy 'allow' never bypasses standard Odoo ACLs and record rules."
+msgstr ""
+"Политики модели наследуются полями, если не задана политика уровня поля.\n"
+"                                    Политика 'mask' не разрешена для операций create, write и unlink.\n"
+"                                    Политика 'allow' не обходит стандартные ACL и правила записей Odoo."
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__name_initial
@@ -338,15 +1056,113 @@ msgid "Number (range)"
 msgstr "Число (диапазон)"
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__relation_policy__omit
+msgid "Omit"
+msgstr "Исключить"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__strict_relations
+msgid "Omit related records from LLM payloads unless explicitly preserved."
+msgstr ""
+"Исключать связанные записи из данных для LLM, если они не сохранены явно."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__operation
+msgid "Operation"
+msgstr "Операция"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Operation '%(op)s' is blocked for model '%(model)s'."
+msgstr "Операция '%(op)s' заблокирована для модели '%(model)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Operation '%(op)s' is blocked for related model '%(model)s'."
+msgstr "Операция '%(op)s' заблокирована для связанной модели '%(model)s'."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
+msgid "Operation Policies"
+msgstr "Политики операций"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Operation is blocked for model '%(model)s'."
+msgstr "Операция заблокирована для модели '%(model)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Operator '%s' requires a relational field."
+msgstr "Оператор '%s' требует реляционного поля."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_constraints_json
+msgid "Optional JSON object with additional tool constraints."
+msgstr ""
+"Необязательный JSON-объект с дополнительными ограничениями инструмента."
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__note
 msgid "Optional reason or comment for audit purposes."
 msgstr "Необязательная причина или комментарий для аудита."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_form_confidential
+msgid "Permissions"
+msgstr "Разрешения"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential__profile__phone_last4
 #: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__profile__phone_last4
 msgid "Phone (keep last 4 digits)"
 msgstr "Телефон (оставить последние 4 цифры)"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__policy_version
+msgid "Policy Version"
+msgstr "Версия политики"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_field__relation_policy__preserve
+msgid "Preserve"
+msgstr "Сохранить"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__preserve_id
+msgid "Preserve ID"
+msgstr "Сохранять ID"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__preserve_record_ids
+msgid "Preserve Record IDs"
+msgstr "Сохранять ID записей"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Private field '%(model)s.%(field)s' cannot be read."
+msgstr "Приватное поле '%(model)s.%(field)s' не может быть прочитано."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__prompt
+msgid "Prompt Sanitization"
+msgstr "Очистка промпта"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__read_policy
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__read_policy
+msgid "Read Policy"
+msgstr "Политика чтения"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__reason_code
+msgid "Reason Code"
+msgstr "Код причины"
 
 #. module: terpo_ai_confidential
 #: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__regex
@@ -359,14 +1175,133 @@ msgstr ""
 "выражение'."
 
 #. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Related model '%s' does not exist."
+msgstr "Связанная модель '%s' не существует."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "Related records are omitted by the confidentiality policy."
+msgstr "Связанные записи исключены политикой конфиденциальности."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__relation_policy
+msgid "Relation Policy"
+msgstr "Политика связей"
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
+msgid "Relation and Group Settings"
+msgstr "Настройки связей и групп"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Relational commands for '%(model)s.%(field)s' must be a list."
+msgstr "Реляционные команды для '%(model)s.%(field)s' должны быть списком."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Relational create/update command requires a values dictionary."
+msgstr "Реляционная команда создания/обновления требует словарь значений."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Relational delete/unlink command requires a record id."
+msgstr "Реляционная команда удаления/отвязки требует ID записи."
+
+#. module: terpo_ai_confidential
 #: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__replacement
 #: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential_field__replacement
 msgid "Replacement string for the custom regular expression."
 msgstr "Строка замены для пользовательского регулярного выражения."
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__request_uid
+msgid "Request UID"
+msgstr "UID запроса"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_tool__confidential_admin_approved
+msgid "Required for trusted tools. Does not grant sudo() automatically."
+msgstr ""
+"Требуется для доверенных инструментов. Не предоставляет sudo() "
+"автоматически."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_requires_admin_approval
+msgid "Requires Admin Approval"
+msgstr "Требует одобрения администратора"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_tool__confidential_mode__restricted
+msgid "Restricted"
+msgstr "Ограниченный"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__retention
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_form
+msgid "Retention"
+msgstr "Хранение"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__sanitizer
+msgid "Sanitizer"
+msgstr "Санитайзер"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__search_policy
+msgid "Search Policy"
+msgstr "Политика поиска"
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_form_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_search_confidential
+msgid "Security Contract"
+msgstr "Контракт безопасности"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_contract_active
+msgid "Security Contract Active"
+msgstr "Контракт безопасности активен"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_tool__confidential_mode
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_search_confidential
+msgid "Security Mode"
+msgstr "Режим безопасности"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__security_warnings
+msgid "Security Warnings"
+msgstr "Предупреждения безопасности"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,help:terpo_ai_confidential.field_terpo_ai_confidential__preserve_record_ids
+msgid ""
+"Send real record IDs to the LLM. Disable to use request-scoped pseudonyms."
+msgstr ""
+"Передавать реальные ID записей в LLM. Отключите для использования "
+"псевдонимов в рамках запроса."
+
+#. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Set command requires a list of record ids."
+msgstr "Команда set требует список ID записей."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__sort_policy
+msgid "Sort Policy"
+msgstr "Политика сортировки"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
 msgid ""
 "Sorting by confidential field '%(model)s.%(field)s' is not allowed for AI "
 "access."
@@ -375,9 +1310,54 @@ msgstr ""
 "доступа ИИ."
 
 #. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__source
+msgid "Source"
+msgstr "Источник"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__strict_relations
+msgid "Strict Relations"
+msgstr "Строгие связи"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid ""
+"Strict relations are disabled: related records may be preserved according to"
+" field policies."
+msgstr ""
+"Строгие связи отключены: связанные записи могут сохраняться согласно "
+"политикам полей."
+
+#. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_thread
 msgid "TERPO AI Chat Thread"
-msgstr "Тред чата TERPO ИИ"
+msgstr "Тред чата TERPO AI"
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_access_validator
+msgid "TERPO AI Confidentiality Access Validator"
+msgstr "TERPO AI Валидатор доступа конфиденциальности"
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_audit
+msgid "TERPO AI Confidentiality Audit Event"
+msgstr "TERPO AI Событие аудита конфиденциальности"
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_audit_service
+msgid "TERPO AI Confidentiality Audit Service"
+msgstr "TERPO AI Сервис аудита конфиденциальности"
+
+#. module: terpo_ai_confidential
+#: model:res.groups,name:terpo_ai_confidential.group_terpo_ai_confidential_audit_viewer
+msgid "TERPO AI Confidentiality Audit Viewer"
+msgstr "TERPO AI Наблюдатель аудита конфиденциальности"
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidentiality_gateway
+msgid "TERPO AI Confidentiality Gateway"
+msgstr "TERPO AI Шлюз конфиденциальности"
 
 #. module: terpo_ai_confidential
 #: model:res.groups,name:terpo_ai_confidential.group_terpo_ai_confidential_manager
@@ -385,9 +1365,51 @@ msgid "TERPO AI Confidentiality Manager"
 msgstr "Менеджер конфиденциальности TERPO ИИ"
 
 #. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_policy_engine
+msgid "TERPO AI Confidentiality Policy Engine"
+msgstr "TERPO AI Движок политик конфиденциальности"
+
+#. module: terpo_ai_confidential
+#: model:ir.actions.server,name:terpo_ai_confidential.ir_cron_audit_archive_purge_ir_actions_server
+msgid "TERPO AI Confidentiality: archive and purge audit"
+msgstr "TERPO AI Конфиденциальность: архивация и очистка аудита"
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_data_sanitizer
+msgid "TERPO AI Data Sanitizer"
+msgstr "TERPO AI Санитайзер данных"
+
+#. module: terpo_ai_confidential
 #: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_tool
 msgid "TERPO AI Tool"
-msgstr "Инструмент TERPO ИИ"
+msgstr "Инструмент TERPO AI"
+
+#. module: terpo_ai_confidential
+#: model:ir.model,name:terpo_ai_confidential.model_terpo_ai_confidential_masking_engine
+msgid "TERPO AI Typed Masking Engine"
+msgstr "TERPO AI Движок типизированного маскирования"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid ""
+"The 'mask' default policy cannot be inherited by operation '%s'. Configure "
+"an explicit allow or block policy for write operations."
+msgstr ""
+"Политика 'mask' по умолчанию не может наследоваться операцией '%s'. "
+"Настройте явную политику allow или block для операций записи."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential.py:0
+msgid "The 'mask' policy is not allowed for operation '%s'."
+msgstr "Политика 'mask' не разрешена для операции '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_confidential_field.py:0
+msgid "The 'mask' policy is not allowed for write operations on field '%s'."
+msgstr "Политика 'mask' не разрешена для операций записи в поле '%s'."
 
 #. module: terpo_ai_confidential
 #. odoo-python
@@ -401,25 +1423,296 @@ msgstr ""
 
 #. module: terpo_ai_confidential
 #. odoo-python
-#: code:addons/terpo_ai_confidential/models/terpo_ai_data_guard.py:0
-msgid ""
-"The method executor is not allowed for model '%s' because it has "
-"confidentiality restrictions."
-msgstr ""
-"Выполнение методов не разрешено для модели '%s', так как на неё "
-"распространяются ограничения конфиденциальности."
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "The domain is syntactically invalid: %s"
+msgstr "Домен синтаксически некорректен: %s"
 
 #. module: terpo_ai_confidential
-#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_form
-msgid ""
-"The model policy is applied only to fields without a\n"
-"                            field-level policy. Field policies are configured below."
-msgstr ""
-"Политика модели применяется только к полям без\n"
-"                            политики уровня поля. Политики полей настраиваются ниже."
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "The domain nesting depth exceeds the allowed limit."
+msgstr "Глубина вложенности домена превышает допустимый лимит."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "The payload contains too many items."
+msgstr "Полезная нагрузка содержит слишком много элементов."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "The payload nesting depth exceeds the allowed limit."
+msgstr "Глубина вложенности полезной нагрузки превышает допустимый лимит."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "The payload size exceeds the allowed limit."
+msgstr "Размер полезной нагрузки превышает допустимый лимит."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "The payload structure is unknown and cannot be safely sanitized."
+msgstr "Структура полезной нагрузки неизвестна, её нельзя безопасно очистить."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "The prompt context nesting depth exceeds the allowed limit."
+msgstr "Глубина вложенности контекста промпта превышает допустимый лимит."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "The relational command nesting depth exceeds the allowed limit."
+msgstr "Глубина вложенности реляционных команд превышает допустимый лимит."
 
 #. module: terpo_ai_confidential
 #. odoo-python
 #: code:addons/terpo_ai_confidential/models/terpo_ai_confidential_field.py:0
 msgid "The selected field does not belong to the configured model."
 msgstr "Выбранное поле не принадлежит настроенной модели."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_form_confidential
+msgid "The tool has no complete security contract and is blocked by default."
+msgstr ""
+"У инструмента нет полного контракта безопасности, он заблокирован по "
+"умолчанию."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "The tool has no confidentiality contract and is blocked by default."
+msgstr ""
+"У инструмента нет контракта конфиденциальности, он заблокирован по "
+"умолчанию."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "The tool has no configured confidentiality contract."
+msgstr "У инструмента не настроен контракт конфиденциальности."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "The tool is blocked by the confidentiality contract."
+msgstr "Инструмент заблокирован контрактом конфиденциальности."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "The tool is not allowed to access field '%(model)s.%(field)s'."
+msgstr "Инструменту не разрешён доступ к полю '%(model)s.%(field)s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "The tool is not allowed to access model '%s'."
+msgstr "Инструменту не разрешён доступ к модели '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/policy_engine.py:0
+msgid "The tool is not allowed to perform this operation."
+msgstr "Инструменту не разрешено выполнять эту операцию."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/masking_engine.py:0
+msgid "The value is too long for custom regex masking."
+msgstr "Значение слишком длинное для маскирования пользовательским regex."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "The write payload nesting depth exceeds the allowed limit."
+msgstr "Глубина вложенности данных записи превышает допустимый лимит."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_form_confidential
+msgid "This tool is explicitly blocked (highest priority denial)."
+msgstr "Этот инструмент явно заблокирован (запрет наивысшего приоритета)."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__thread_id
+msgid "Thread"
+msgstr "Чат"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__tool_id
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "Tool"
+msgstr "Инструмент"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Tool '%(tool)s' is blocked: %(reason)s"
+msgstr "Инструмент '%(tool)s' заблокирован: %(reason)s"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__tool_call
+msgid "Tool Call"
+msgstr "Вызов инструмента"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_confidential_audit__event_type__contract
+msgid "Tool Contract"
+msgstr "Контракт инструмента"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__tool_name
+msgid "Tool Name"
+msgstr "Имя инструмента"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "Tool implementation '%s' is not supported by the sanitizer."
+msgstr "Реализация инструмента '%s' не поддерживается санитайзером."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "Tool is not available."
+msgstr "Инструмент недоступен."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "Tool parameters must be a dictionary."
+msgstr "Параметры инструмента должны быть словарём."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/confidentiality_gateway.py:0
+msgid "Tool result sanitization failed; data is not returned to the LLM."
+msgstr ""
+"Очистка результата инструмента не удалась; данные не передаются в LLM."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields.selection,name:terpo_ai_confidential.selection__terpo_ai_tool__confidential_mode__trusted
+msgid "Trusted"
+msgstr "Доверенный"
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_search_confidential
+msgid "Trusted contract"
+msgstr "Доверенный контракт"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Trusted tool '%s' requires explicit administrator approval."
+msgstr "Доверенный инструмент '%s' требует явного одобрения администратора."
+
+#. module: terpo_ai_confidential
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_tool_search_confidential
+msgid "Unconfigured security contract"
+msgstr "Контракт безопасности не настроен"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "Unexpected metadata payload."
+msgstr "Неожиданная структура метаданных."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "Unexpected rows payload."
+msgstr "Неожиданная структура строк."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unknown domain field."
+msgstr "Неизвестное поле домена."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unknown field '%(model)s.%(field)s' in write payload."
+msgstr "Неизвестное поле '%(model)s.%(field)s' в данных записи."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unknown field."
+msgstr "Неизвестное поле."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/data_sanitizer.py:0
+msgid "Unknown model '%s'."
+msgstr "Неизвестная модель '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unknown order field."
+msgstr "Неизвестное поле сортировки."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/terpo_ai_tool.py:0
+msgid "Unknown security contract operation '%s'."
+msgstr "Неизвестная операция контракта безопасности '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unknown tool implementation '%s' cannot be validated."
+msgstr "Неизвестная реализация инструмента '%s' не может быть проверена."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__unlink_policy
+msgid "Unlink Policy"
+msgstr "Политика удаления"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unlink is blocked for related model '%s'."
+msgstr "Удаление заблокировано для связанной модели '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unsupported aggregate function '%s'."
+msgstr "Неподдерживаемая функция агрегации '%s'."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Unsupported relational command '%s'."
+msgstr "Неподдерживаемая реляционная команда '%s'."
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_audit__user_id
+#: model_terms:ir.ui.view,arch_db:terpo_ai_confidential.view_terpo_ai_confidential_audit_search
+msgid "User"
+msgstr "Пользователь"
+
+#. module: terpo_ai_confidential
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential__write_policy
+#: model:ir.model.fields,field_description:terpo_ai_confidential.field_terpo_ai_confidential_field__write_policy
+msgid "Write Policy"
+msgstr "Политика записи"
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Write values must be a dictionary."
+msgstr "Значения записи должны быть словарём."
+
+#. module: terpo_ai_confidential
+#. odoo-python
+#: code:addons/terpo_ai_confidential/models/services/access_validator.py:0
+msgid "Writing a relation to restricted model '%s' is not allowed."
+msgstr "Запись связи с ограниченной моделью '%s' не разрешена."

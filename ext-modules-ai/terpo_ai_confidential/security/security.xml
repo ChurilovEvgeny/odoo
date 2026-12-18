@@ -4,11 +4,43 @@
         <field name="name">TERPO AI Confidentiality Manager</field>
     </record>
 
-    <!-- System administrators are confidentiality managers by default. -->
-    <record id="base.group_system" model="res.groups">
-        <field
-      name="implied_ids"
-      eval="[(4, ref('group_terpo_ai_confidential_manager'))]"
-    />
+    <record id="group_terpo_ai_confidential_audit_viewer" model="res.groups">
+        <field name="name">TERPO AI Confidentiality Audit Viewer</field>
+    </record>
+
+    <record id="rule_terpo_ai_confidential_manager" model="ir.rule">
+        <field name="name">Confidentiality configuration: managers only</field>
+        <field name="model_id" ref="model_terpo_ai_confidential" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_terpo_ai_confidential_manager'))]" />
+    </record>
+
+    <record id="rule_terpo_ai_confidential_field_manager" model="ir.rule">
+        <field name="name">Confidentiality field policies: managers only</field>
+        <field name="model_id" ref="model_terpo_ai_confidential_field" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_terpo_ai_confidential_manager'))]" />
+    </record>
+
+    <record id="rule_terpo_ai_confidential_audit_manager" model="ir.rule">
+        <field name="name">Confidentiality audit: managers read</field>
+        <field name="model_id" ref="model_terpo_ai_confidential_audit" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_terpo_ai_confidential_manager'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="rule_terpo_ai_confidential_audit_viewer" model="ir.rule">
+        <field name="name">Confidentiality audit: audit viewers read</field>
+        <field name="model_id" ref="model_terpo_ai_confidential_audit" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_terpo_ai_confidential_audit_viewer'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
     </record>
 </odoo>

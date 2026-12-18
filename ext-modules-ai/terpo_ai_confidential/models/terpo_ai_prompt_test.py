@@ -4,32 +4,28 @@ from odoo import models
 class TerpoAiPromptTest(models.TransientModel):
     _inherit = "terpo.ai.prompt.test"
 
-    def _generate_sample_context_direct(self, record):
-        context = super()._generate_sample_context_direct(record)
+    def _sanitize_sample_context(self, record, context):
         if not record or not context:
             return context
-        guard = self.env["terpo.ai.data.guard"]
-        conf = guard.get_model_confidentiality(record._name)
-        if conf["model_policy"] == "block":
-            return {}
-        for key in list(context):
-            if not key.startswith("record_"):
-                continue
-            field_name = key[len("record_") :]
-            if field_name == "display_name":
-                context[key] = guard.sanitize_display_name(conf, context[key])
-                continue
-            field = record._fields.get(field_name)
-            if not field:
-                continue
-            policy = guard.get_field_policy(conf, field_name)
-            if policy[0] == "block":
-                context.pop(key, None)
-            elif policy[0] == "mask":
-                value = context[key]
-                if field.relational:
-                    value = str(value)
-                    context[key] = guard._mask_string(value, policy[1], policy[2], policy[3])
-                else:
-                    context[key] = guard.mask_value(field, value, policy[1], policy[2], policy[3])
-        return context
+        gateway = self.env["terpo.ai.confidentiality.gateway"]
+        record_values = {key: value for key, value in context.items() if key.startswith("record_")}
+        sanitized_values = gateway.sanitize_prompt_values(record_values, model_name=record._name)
+        result = {key: value for key, value in context.items() if not key.startswith("record_")}
+        result.update(sanitized_values)
+        if "related_res_id" in result:
+            result["related_res_id"] = gateway._sanitize_record_id(
+                record._name, result["related_res_id"]
+            )
+        return result
+
+    def _prepare_test_user_context(self, user_context, related_record):
+        model_name = related_record._name if related_record else None
+        return self.env["terpo.ai.confidentiality.gateway"].sanitize_prompt_values(
+            user_context or {},
+            model_name=model_name,
+        )
+
+    def _prepare_test_context(self, context, related_record):
+        return self.env["terpo.ai.confidentiality.gateway"].sanitize_context(
+            context, thread=None
+        )

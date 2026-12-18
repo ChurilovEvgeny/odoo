@@ -1,0 +1,142 @@
+import re
+from datetime import date, datetime
+
+from odoo import _, api, models, tools
+
+from ..common import (
+    MAX_REGEX_INPUT_LENGTH,
+    REASON_CODES,
+    TerpoAiConfidentialityError,
+    validate_custom_regex,
+)
+
+
+class TerpoAiConfidentialMaskingEngine(models.AbstractModel):
+    _name = "terpo.ai.confidential.masking.engine"
+    _description = "TERPO AI Typed Masking Engine"
+
+    @api.model
+    def validate_regex(self, pattern):
+        """Validate a custom masking regex, raising a confidentiality error."""
+        try:
+            validate_custom_regex(pattern)
+        except ValueError as error:
+            raise TerpoAiConfidentialityError(
+                str(error),
+                reason_code=REASON_CODES["invalid_regex"],
+            ) from error
+        return True
+
+    @api.model
+    def mask_value(self, field, value, profile, regex=None, replacement=None):
+        """Mask a scalar value according to its Odoo field type and profile."""
+        if value is None or value is False:
+            return value
+        if profile == "binary_omit":
+            return "[binary omitted]"
+
+        field_type = field.type if field else "char"
+        if field_type == "binary":
+            return "[binary omitted]"
+        if field_type in ("one2many", "many2many"):
+            return "[restricted]"
+        if field_type in ("many2one", "many2one_reference"):
+            if isinstance(value, (list, tuple)) and len(value) == 2:
+                return (value[0], self._mask_string(value[1], profile, regex, replacement))
+            return "[restricted]" if not isinstance(value, (int, bool)) else "[restricted]"
+        if field_type == "reference":
+            return "[restricted]"
+        if field_type in ("date", "datetime"):
+            return self._mask_date(value, profile, regex, replacement)
+        if field_type in ("integer", "float", "monetary"):
+            return self._mask_number(value, profile, regex, replacement)
+        if field_type == "boolean":
+            return "***"
+        if field_type == "selection":
+            return "***"
+        if field_type == "html":
+            value = tools.html2plaintext(str(value))
+        return self._mask_string(value, profile, regex, replacement)
+
+    @api.model
+    def mask_string(self, value, profile="generic", regex=None, replacement=None):
+        """Mask a free-form string value using the requested profile."""
+        if value is None or value is False:
+            return value
+        return self._mask_string(value, profile, regex, replacement)
+
+    def _mask_string(self, value, profile, regex=None, replacement=None):
+        if value is None or value is False:
+            return value
+        text = str(value)
+        if len(text) > MAX_REGEX_INPUT_LENGTH and profile == "custom_regex":
+            raise TerpoAiConfidentialityError(
+                _("The value is too long for custom regex masking."),
+                reason_code=REASON_CODES["limit_exceeded"],
+            )
+        if profile == "email_full":
+            return self._generic_mask(text)
+        if profile == "email_domain":
+            if "@" in text:
+                local, domain = text.rsplit("@", 1)
+                local_mask = (local[0] + "***") if local else "***"
+                return f"{local_mask}@{domain}"
+            return self._generic_mask(text)
+        if profile == "phone_last4":
+            return re.sub(r"\d(?=(?:\D*\d){4})", "*", text)
+        if profile == "name_initial":
+            return " ".join((part[0] + "***") if part else part for part in text.split(" "))
+        if profile == "number_range":
+            return self._mask_number(text, profile, regex, replacement)
+        if profile == "date_year":
+            return self._mask_date(text, profile, regex, replacement)
+        if profile == "custom_regex":
+            return self._mask_custom_regex(text, regex, replacement)
+        return self._generic_mask(text)
+
+    def _mask_custom_regex(self, text, regex, replacement):
+        if not regex:
+            raise TerpoAiConfidentialityError(
+                _("A masking regex is required for the custom regex profile."),
+                reason_code=REASON_CODES["invalid_regex"],
+            )
+        self.validate_regex(regex)
+        if len(text) > MAX_REGEX_INPUT_LENGTH:
+            raise TerpoAiConfidentialityError(
+                _("The value is too long for custom regex masking."),
+                reason_code=REASON_CODES["limit_exceeded"],
+            )
+        try:
+            return re.sub(regex, replacement or "***", text)
+        except (re.error, TimeoutError) as error:
+            raise TerpoAiConfidentialityError(
+                _("Masking failed: %s", error),
+                reason_code=REASON_CODES["invalid_regex"],
+            ) from error
+
+    def _generic_mask(self, text):
+        if len(text) <= 2:
+            return "*" * len(text)
+        return f"{text[0]}{'*' * (len(text) - 2)}{text[-1]}"
+
+    def _mask_date(self, value, profile, regex=None, replacement=None):
+        if profile == "custom_regex":
+            return self._mask_custom_regex(str(value), regex, replacement)
+        if isinstance(value, (date, datetime)):
+            return value.strftime("%Y-**-**")
+        text = str(value)
+        if len(text) >= 4 and text[:4].isdigit():
+            return f"{text[:4]}-**-**"
+        return self._generic_mask(text)
+
+    def _mask_number(self, value, profile, regex=None, replacement=None):
+        if profile == "custom_regex":
+            return self._mask_custom_regex(str(value), regex, replacement)
+        if profile != "number_range":
+            return "***"
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return self._generic_mask(str(value))
+        magnitude = 10 ** max(len(str(int(abs(number)))) - 1, 0)
+        return f"{int(magnitude)}-{int(magnitude * 10)}"
