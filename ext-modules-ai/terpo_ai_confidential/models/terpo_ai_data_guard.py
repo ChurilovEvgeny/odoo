@@ -430,6 +430,12 @@ class TerpoAiDataGuard(models.AbstractModel):
         result = copy.deepcopy(result)
         conf = self.get_model_confidentiality(model_name)
         fields = result.get("fields")
+        if conf.get("has_any"):
+            had_methods = "methods" in result or "total_methods" in result
+            for key in ("methods", "method_count", "total_methods"):
+                result.pop(key, None)
+            if had_methods:
+                result["methods_redacted"] = True
         if not isinstance(fields, dict):
             return result
 
