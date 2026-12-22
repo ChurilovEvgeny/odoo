@@ -12,6 +12,9 @@ class TestPolicyEngine(TransactionCase):
         cls.email_field = cls.env["ir.model.fields"].search(
             [("model_id", "=", cls.partner_model.id), ("name", "=", "email")], limit=1
         )
+        cls.name_field = cls.env["ir.model.fields"].search(
+            [("model_id", "=", cls.partner_model.id), ("name", "=", "name")], limit=1
+        )
         cls.config = cls.env["terpo.ai.confidential"].create({"model_id": cls.partner_model.id})
 
     def setUp(self):
@@ -128,6 +131,38 @@ class TestPolicyEngine(TransactionCase):
         self.assertEqual(policy["decision"], "block")
         self.assertEqual(policy["reason_code"], "tool_blocked")
         self.assertEqual(policy["source"], "tool_contract")
+
+    def test_computed_field_unrelated_to_field_policies_is_allowed(self):
+        self.env["terpo.ai.confidential.field"].create(
+            {
+                "config_id": self.config.id,
+                "field_id": self.email_field.id,
+                "read_policy": "mask",
+                "write_policy": "block",
+            }
+        )
+        policy = self.engine.resolve_policy("res.partner", "country_code", "read")
+        self.assertEqual(policy["decision"], "allow")
+
+    def test_computed_field_inherits_confidential_dependency_policy(self):
+        self.env["terpo.ai.confidential.field"].create(
+            [
+                {
+                    "config_id": self.config.id,
+                    "field_id": self.name_field.id,
+                    "read_policy": "mask",
+                    "write_policy": "block",
+                },
+                {
+                    "config_id": self.config.id,
+                    "field_id": self.email_field.id,
+                    "read_policy": "mask",
+                    "write_policy": "block",
+                },
+            ]
+        )
+        policy = self.engine.resolve_policy("res.partner", "email_formatted", "read")
+        self.assertEqual(policy["decision"], "mask")
 
     def test_policy_version_is_reported(self):
         policy = self.engine.resolve_policy("res.partner", operation="read")

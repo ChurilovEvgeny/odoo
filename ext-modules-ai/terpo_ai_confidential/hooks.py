@@ -1,4 +1,4 @@
-import json
+from odoo.addons.terpo_ai_tool.models.terpo_ai_tool_security import SAFE_METHOD_ALLOWLIST
 
 STANDARD_TOOL_CONTRACTS = {
     "terpo_ai_tool.terpo_ai_tool_odoo_record_retriever": {
@@ -7,9 +7,6 @@ STANDARD_TOOL_CONTRACTS = {
         "confidential_blocked": False,
         "confidential_allow_all_models": True,
         "confidential_allowed_operations": "read",
-        "confidential_allowed_fields": "{}",
-        "confidential_allowed_methods": "{}",
-        "confidential_note": "Standard generic read tool. Model/field policies are enforced by the confidentiality engine.",
     },
     "terpo_ai_tool.terpo_ai_tool_odoo_record_creator": {
         "confidential_mode": "declarative",
@@ -17,9 +14,6 @@ STANDARD_TOOL_CONTRACTS = {
         "confidential_blocked": False,
         "confidential_allow_all_models": True,
         "confidential_allowed_operations": "create,write",
-        "confidential_allowed_fields": "{}",
-        "confidential_allowed_methods": "{}",
-        "confidential_note": "Standard generic create tool. Nested relational values are validated recursively.",
     },
     "terpo_ai_tool.terpo_ai_tool_odoo_record_updater": {
         "confidential_mode": "declarative",
@@ -27,9 +21,6 @@ STANDARD_TOOL_CONTRACTS = {
         "confidential_blocked": False,
         "confidential_allow_all_models": True,
         "confidential_allowed_operations": "write",
-        "confidential_allowed_fields": "{}",
-        "confidential_allowed_methods": "{}",
-        "confidential_note": "Standard generic update tool. Values and domain are validated before execution.",
     },
     "terpo_ai_tool.terpo_ai_tool_odoo_record_unlinker": {
         "confidential_mode": "declarative",
@@ -37,9 +28,6 @@ STANDARD_TOOL_CONTRACTS = {
         "confidential_blocked": False,
         "confidential_allow_all_models": True,
         "confidential_allowed_operations": "unlink",
-        "confidential_allowed_fields": "{}",
-        "confidential_allowed_methods": "{}",
-        "confidential_note": "Standard generic unlink tool. Selection domain is validated before execution.",
     },
     "terpo_ai_tool.terpo_ai_tool_odoo_model_inspector": {
         "confidential_mode": "declarative",
@@ -47,9 +35,6 @@ STANDARD_TOOL_CONTRACTS = {
         "confidential_blocked": False,
         "confidential_allow_all_models": True,
         "confidential_allowed_operations": "inspection,read",
-        "confidential_allowed_fields": "{}",
-        "confidential_allowed_methods": "{}",
-        "confidential_note": "Standard metadata inspection tool. Respects allow_inspection and field policies.",
     },
     "terpo_ai_tool.terpo_ai_tool_odoo_model_method_executor": {
         "confidential_mode": "declarative",
@@ -57,26 +42,13 @@ STANDARD_TOOL_CONTRACTS = {
         "confidential_blocked": False,
         "confidential_allow_all_models": True,
         "confidential_allowed_operations": "method_execution,read",
-        "confidential_allowed_fields": "{}",
-        "confidential_allowed_methods": json.dumps(
-            {
-                "*": [
-                    "search",
-                    "search_count",
-                    "search_read",
-                    "search_fetch",
-                    "read",
-                    "fetch",
-                    "fields_get",
-                    "name_search",
-                    "read_group",
-                    "formatted_read_group",
-                    "default_get",
-                    "exists",
-                ]
-            }
-        ),
-        "confidential_note": "Standard method executor restricted to an explicit allowlist of safe read methods.",
+        "confidential_allowed_methods": [
+            (5, 0, 0),
+            *[
+                (0, 0, {"wildcard": True, "name": method_name})
+                for method_name in sorted(SAFE_METHOD_ALLOWLIST)
+            ],
+        ],
     },
 }
 

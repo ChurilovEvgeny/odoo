@@ -21,4 +21,6 @@ class TerpoAiPrompt(models.Model):
         )
 
     def _prepare_prompt_messages(self, messages):
-        return self.env["terpo.ai.confidentiality.gateway"].sanitize_prompt_values(messages)
+        return self.env["terpo.ai.confidentiality.gateway"].sanitize_provider_messages(
+            messages
+        )

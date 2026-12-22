@@ -62,7 +62,7 @@ class TestToolIntegration(TransactionCase):
                 {"model": "res.partner", "domain": [], "fields": ["name"]}
             )
 
-    def test_trusted_contract_requires_admin_approval(self):
+    def test_trusted_contract_does_not_require_admin_approval(self):
         tool = self.env["terpo.ai.tool"].create(
             {
                 "name": "integration_trusted_tool",
@@ -78,10 +78,9 @@ class TestToolIntegration(TransactionCase):
                 "confidential_allow_all_models": True,
             }
         )
-        with self.assertRaises(UserError):
-            self.retriever.env["terpo.ai.confidential.access.validator"].validate_tool_call(
-                tool, {}
-            )
+        self.retriever.env["terpo.ai.confidential.access.validator"].validate_tool_call(
+            tool, {}
+        )
 
     def test_trusted_tool_execution_has_no_sudo(self):
         user = self.env["res.users"].create(
@@ -248,6 +247,36 @@ class TestToolIntegration(TransactionCase):
         )
         self.assertTrue(audit)
 
+    def test_allowed_fields_dropdown_restricts_fields(self):
+        name_field = self.env["ir.model.fields"].search(
+            [("model_id", "=", self.partner_model.id), ("name", "=", "name")], limit=1
+        )
+        self.retriever.write({"confidential_allowed_field_ids": [(6, 0, name_field.ids)]})
+        with self.assertRaises(UserError):
+            self.retriever.execute(
+                {
+                    "model": "res.partner",
+                    "domain": [("id", "=", self.partner.id)],
+                    "fields": ["email"],
+                }
+            )
+        rows = self.retriever.execute(
+            {
+                "model": "res.partner",
+                "domain": [("id", "=", self.partner.id)],
+                "fields": ["name"],
+            }
+        )
+        self.assertEqual(rows[0]["name"], "Integration Partner")
+
+    def test_method_options_rpc_returns_dropdown_choices(self):
+        options = self.env["terpo.ai.tool"].get_confidential_method_options(
+            [self.partner_model.id], False
+        )
+        self.assertIn("search_count", options)
+        self.assertIn("read", options)
+        self.assertTrue(all(not option.startswith("_") for option in options))
+
     def test_execute_for_chat_returns_gateway_status(self):
         self.env["terpo.ai.confidential.field"].create(
             {
@@ -264,6 +293,6 @@ class TestToolIntegration(TransactionCase):
                 "fields": ["email"],
             }
         )
-        self.assertEqual(response["display_result"][0]["email"], "integration@example.com")
+        self.assertEqual(response["display_result"][0]["email"], "i***@example.com")
         self.assertEqual(response["llm_result"][0]["email"], "i***@example.com")
         self.assertEqual(response["security_status"], "masked")

@@ -1,3 +1,4 @@
+import copy
 import json
 import weakref
 
@@ -61,10 +62,10 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             return self._empty_model_config(None, exists=False)
         cache = _cache(self.env)
         if model_name in cache["configs"]:
-            return cache["configs"][model_name]
+            return copy.deepcopy(cache["configs"][model_name])
         config = self._load_model_config(model_name)
         cache["configs"][model_name] = config
-        return config
+        return copy.deepcopy(config)
 
     @api.model
     def get_field_policy(self, model_name, field_name, operation="read"):
@@ -97,10 +98,10 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
         cache = _cache(self.env)
         cache_key = tool_record.id or ("name", tool_record.name)
         if cache_key in cache["tools"]:
-            return cache["tools"][cache_key]
+            return copy.deepcopy(cache["tools"][cache_key])
         policy = self._load_tool_policy(tool_record)
         cache["tools"][cache_key] = policy
-        return policy
+        return copy.deepcopy(policy)
 
     @api.model
     def resolve_policy(self, model_name, field_name=None, operation="read", tool=None):
@@ -126,7 +127,7 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             global_default,
         )
         if cache_key in cache["resolved"]:
-            return cache["resolved"][cache_key]
+            return copy.deepcopy(cache["resolved"][cache_key])
         result = self._resolve_policy_uncached(
             model_name,
             field_name=field_name,
@@ -135,7 +136,7 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             global_default=global_default,
         )
         cache["resolved"][cache_key] = result
-        return result
+        return copy.deepcopy(result)
 
     @api.model
     def invalidate_cache(self):
@@ -165,6 +166,7 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             "strict_relations": False,
             "preserve_record_ids": True,
             "allow_group_ids": (),
+            "allowed_methods": (),
             "field_map": {},
             "write_date": "",
         }
@@ -222,6 +224,7 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             "strict_relations": bool(config.strict_relations),
             "preserve_record_ids": bool(config.preserve_record_ids),
             "allow_group_ids": tuple(config.allow_group_ids.ids),
+            "allowed_methods": tuple(config.method_ids.mapped("name")),
             "field_map": field_map,
             "write_date": str(config.write_date) if config.write_date else "",
         }
@@ -252,27 +255,28 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             "allowed_models": (),
             "allowed_operations": (),
             "allowed_fields": {},
+            "allow_all_fields": False,
             "allowed_methods": {},
+            "allow_all_methods": False,
+            "allow_private_methods": False,
             "constraints": {},
-            "requires_admin_approval": False,
-            "admin_approved": False,
             "active": False,
             "reason_code": reason_code,
         }
 
     def _load_tool_policy(self, tool_record):
-        try:
-            allowed_fields = json.loads(tool_record.confidential_allowed_fields or "{}")
-            if not isinstance(allowed_fields, dict):
-                allowed_fields = {}
-        except (TypeError, ValueError):
-            allowed_fields = {}
-        try:
-            allowed_methods = json.loads(tool_record.confidential_allowed_methods or "{}")
-            if not isinstance(allowed_methods, dict):
-                allowed_methods = {}
-        except (TypeError, ValueError):
-            allowed_methods = {}
+        allowed_fields = {}
+        for field_record in tool_record.confidential_allowed_field_ids:
+            model_name = field_record.model_id.model if field_record.model_id else False
+            if model_name:
+                allowed_fields.setdefault(model_name, []).append(field_record.name)
+        allowed_methods = {}
+        for method_line in tool_record.sudo().confidential_allowed_methods:
+            if method_line.wildcard or not method_line.model_id:
+                key = "*"
+            else:
+                key = method_line.model_id.model
+            allowed_methods.setdefault(key, []).append(method_line.name)
         try:
             constraints = json.loads(tool_record.confidential_constraints_json or "{}")
             if not isinstance(constraints, dict):
@@ -286,15 +290,11 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
         configured = tool_record._is_confidential_contract_configured()
         active = bool(tool_record.confidential_contract_active)
         blocked = bool(tool_record.confidential_blocked)
-        admin_approved = bool(tool_record.confidential_admin_approved)
         reason_code = False
         if not active:
             reason_code = REASON_CODES["tool_blocked"]
         elif blocked:
             reason_code = REASON_CODES["tool_blocked"]
-        elif mode == "trusted" and not admin_approved:
-            reason_code = REASON_CODES["trusted_not_approved"]
-            configured = False
         elif not tool_record._has_confidential_contract_declaration():
             reason_code = REASON_CODES["tool_not_declared"]
             configured = False
@@ -311,10 +311,11 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             "allowed_models": tuple(tool_record.confidential_allowed_model_ids.mapped("model")),
             "allowed_operations": tuple(tool_record._parse_confidential_operations()),
             "allowed_fields": allowed_fields,
+            "allow_all_fields": bool(tool_record.confidential_allow_all_fields),
             "allowed_methods": allowed_methods,
+            "allow_all_methods": bool(tool_record.confidential_allow_all_methods),
+            "allow_private_methods": bool(tool_record.confidential_allow_private_methods),
             "constraints": constraints,
-            "requires_admin_approval": bool(tool_record.confidential_requires_admin_approval),
-            "admin_approved": admin_approved,
             "active": active,
             "reason_code": reason_code,
         }
@@ -324,14 +325,11 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
     # ------------------------------------------------------------------
 
     def _group_key(self):
-        cache = _cache(self.env)
-        if "current_groups" not in cache["groups"]:
-            # Reading the current user's groups is technical metadata, not
-            # business data. Use sudo to keep policy evaluation independent of
-            # custom ACLs on res.groups.
-            groups = tuple(sorted(self.env.user.sudo().groups_id.ids))
-            cache["groups"]["current_groups"] = groups
-        return cache["groups"]["current_groups"]
+        # Reading the current user's groups is technical metadata, not business
+        # data. Use sudo to keep policy evaluation independent of custom ACLs
+        # on res.groups. Do not cache across user/group mutations in the same
+        # transaction: the ORM recordset cache is authoritative.
+        return tuple(sorted(self.env.user.sudo().groups_id.ids))
 
     def _groups_key(self):
         return self._group_key()
@@ -366,6 +364,14 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             return global_default, "global_default", False
         if self._is_group_restricted(conf):
             return "block", "group_policy", REASON_CODES["group_restricted"]
+        if operation == "inspection":
+            if not conf.get("allow_inspection", True):
+                return "block", "inspection_policy", REASON_CODES["inspection_denied"]
+            return "allow", "inspection_policy", False
+        if operation == "method_execution":
+            if not conf.get("allow_method_execution", False):
+                return "block", "method_policy", REASON_CODES["method_execution_denied"]
+            return "allow", "method_policy", False
 
         op_field = f"{operation}_policy"
         if operation not in ("read", "create", "write", "unlink"):
@@ -438,7 +444,7 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
                 return "block", "field_policy", REASON_CODES["field_blocked"], field_conf
             if read_like and explicit == "allow":
                 read_explicit = field_conf.get("read_policy") or "inherit"
-                if read_explicit == "block":
+                if read_explicit in ("block", "mask"):
                     return "block", "field_policy", REASON_CODES["field_blocked"], field_conf
             return explicit, "field_policy", False, field_conf
 
@@ -790,60 +796,107 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
         )
         return base_result
 
+    def _get_field_dependency_paths(self, model_obj, field):
+        try:
+            depends, _context = field.get_depends(model_obj)
+        except Exception:
+            depends = ()
+        if not depends:
+            depends = getattr(field, "_depends", None) or getattr(field, "depends", None) or ()
+        return [dependency for dependency in depends if isinstance(dependency, str)]
+
+    def _dependency_decision(self, model_obj, dependency, conf, operation, global_default):
+        current_model_obj = model_obj
+        current_conf = conf
+        parts = [part for part in dependency.split(".") if part]
+        for index, part in enumerate(parts):
+            if part in ("id", "display_name"):
+                if part == "display_name":
+                    rec_name = getattr(current_model_obj, "_rec_name", None) or "name"
+                    decision, source, reason_code, dep_conf = self._field_decision(
+                        current_conf, rec_name, operation, global_default
+                    )
+                    if decision in ("block", "mask"):
+                        return decision, source, reason_code, dep_conf
+                continue
+            field = current_model_obj._fields.get(part)
+            if field is None:
+                if current_conf.get("field_map"):
+                    return "block", "field_policy", REASON_CODES["field_blocked"], None
+                return "allow", "inherited_policy", False, None
+            decision, source, reason_code, dep_conf = self._field_decision(
+                current_conf, part, operation, global_default
+            )
+            if decision == "block":
+                return decision, source, reason_code, dep_conf
+            if decision == "mask":
+                return decision, source, reason_code, dep_conf
+            if index < len(parts) - 1:
+                if not field.relational or not field.comodel_name or field.comodel_name not in self.env:
+                    if current_conf.get("field_map"):
+                        return "block", "field_policy", REASON_CODES["field_blocked"], None
+                    return "allow", "inherited_policy", False, None
+                current_model_obj = self.env[field.comodel_name]
+                current_conf = self.get_model_policy(field.comodel_name)
+                related_decision, related_source, related_reason = self._model_operation_policy(
+                    current_conf, operation, global_default
+                )
+                if related_decision == "block":
+                    return (
+                        "block",
+                        "related_model",
+                        related_reason or REASON_CODES["related_model_blocked"],
+                        None,
+                    )
+                if related_decision == "mask":
+                    return "mask", "related_model", False, None
+        return "allow", "inherited_policy", False, None
+
     def _computed_field_dependency_decision(self, conf, model_obj, field, field_name, operation, global_default):
         """Protect computed fields whose dependencies are confidential.
 
-        When dependencies cannot be determined reliably, fail closed if the
-        model contains any restricted field.
+        Dependencies are resolved through Odoo's field metadata (including
+        related-model paths). If dependencies cannot be determined reliably,
+        fail closed when the model contains field policies.
         """
-        depends = getattr(field, "_depends", None) or getattr(field, "depends", None) or ()
-        dependency_paths = []
-        for dependency in depends:
-            if isinstance(dependency, str):
-                dependency_paths.append(dependency)
+        dependency_paths = self._get_field_dependency_paths(model_obj, field)
         if not dependency_paths:
             if conf.get("field_map"):
                 return "block", "field_policy", REASON_CODES["field_blocked"], None
             return "allow", "inherited_policy", False, None
         for dependency in dependency_paths:
-            dep_path = dependency.split(".")[0]
-            if dep_path in (field_name, "id", "display_name"):
+            root_field = dependency.split(".")[0]
+            if root_field in (field_name, "id", "display_name"):
                 continue
-            decision, source, reason_code, dep_conf = self._field_decision(
-                conf, dep_path, operation, global_default
+            decision, source, reason_code, dep_conf = self._dependency_decision(
+                model_obj, dependency, conf, operation, global_default
             )
             if decision == "block":
-                return "block", source, reason_code, dep_conf
+                return decision, source, reason_code, dep_conf
             if decision == "mask":
-                return "mask", source, reason_code, dep_conf
+                return decision, source, reason_code, dep_conf
         return "allow", "inherited_policy", False, None
 
     def _display_name_dependency_decision(self, conf, model_obj, operation, global_default):
         field = model_obj._fields.get("display_name")
         if field is None:
             return "allow", "field_policy", False, None
-        depends = getattr(field, "_depends", None) or getattr(field, "depends", None) or ()
-        dependency_fields = []
-        for dependency in depends:
-            if isinstance(dependency, str):
-                dependency_fields.append(dependency.split(".")[0])
-        if not dependency_fields:
-            # If display_name is computed and its dependencies cannot be
-            # reliably determined, fail closed when the model has any
-            # restricted fields.
+        dependency_paths = self._get_field_dependency_paths(model_obj, field)
+        if not dependency_paths:
             if getattr(field, "compute", None) and conf.get("field_map"):
-                for field_name, field_conf in conf["field_map"].items():
-                    decision, _, reason_code, _ = self._field_decision(
+                for field_name in conf["field_map"]:
+                    decision, source, reason_code, field_conf = self._field_decision(
                         conf, field_name, operation, global_default
                     )
                     if decision in ("block", "mask"):
-                        return decision, "field_policy", reason_code, field_conf
+                        return decision, source, reason_code, field_conf
             return "allow", "field_policy", False, None
-        for dep_name in dependency_fields:
-            if dep_name in ("display_name", "id"):
+        for dependency in dependency_paths:
+            root_field = dependency.split(".")[0]
+            if root_field in ("display_name", "id"):
                 continue
-            decision, source, reason_code, field_conf = self._field_decision(
-                conf, dep_name, operation, global_default
+            decision, source, reason_code, field_conf = self._dependency_decision(
+                model_obj, dependency, conf, operation, global_default
             )
             if decision == "block":
                 return decision, source, reason_code, field_conf
@@ -858,10 +911,6 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
         if tool_policy.get("blocked") or not tool_policy.get("active"):
             return REASON_CODES["tool_blocked"], self._reason_message(
                 REASON_CODES["tool_blocked"], model_name, field_name
-            )
-        if tool_policy.get("mode") == "trusted" and not tool_policy.get("admin_approved"):
-            return REASON_CODES["trusted_not_approved"], self._reason_message(
-                REASON_CODES["trusted_not_approved"], model_name, field_name
             )
         allowed_models = tool_policy.get("allowed_models") or ()
         if model_name and not tool_policy.get("allow_all_models") and model_name not in allowed_models:
@@ -883,18 +932,15 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             return REASON_CODES["tool_operation_denied"], self._reason_message(
                 REASON_CODES["tool_operation_denied"], model_name, field_name
             )
-        if field_name and model_name:
+        if field_name and model_name and not tool_policy.get("allow_all_fields"):
             allowed_fields = tool_policy.get("allowed_fields") or {}
-            if allowed_fields:
+            root_field = field_name.split(".")[0]
+            if allowed_fields and root_field != "id":
                 per_model = allowed_fields.get(model_name)
-                global_fields = allowed_fields.get("*")
-                allowed = per_model if per_model is not None else global_fields
-                if allowed is not None:
-                    root_field = field_name.split(".")[0]
-                    if not isinstance(allowed, list) or root_field not in allowed:
-                        return REASON_CODES["tool_field_denied"], self._reason_message(
-                            REASON_CODES["tool_field_denied"], model_name, field_name
-                        )
+                if not isinstance(per_model, list) or root_field not in per_model:
+                    return REASON_CODES["tool_field_denied"], self._reason_message(
+                        REASON_CODES["tool_field_denied"], model_name, field_name
+                    )
         return None
 
     def _mask_profile(self, conf, field_conf):
@@ -948,8 +994,6 @@ class TerpoAiConfidentialPolicyEngine(models.AbstractModel):
             return _("The tool has no confidentiality contract and is blocked by default.")
         if reason_code == REASON_CODES["tool_blocked"]:
             return _("The tool is blocked by the confidentiality contract.")
-        if reason_code == REASON_CODES["trusted_not_approved"]:
-            return _("A trusted tool requires explicit administrator approval.")
         if reason_code == REASON_CODES["unknown_field"]:
             return _("Field '%(model)s.%(field)s' does not exist.", model=model_name, field=field_name)
         if reason_code == REASON_CODES["related_model_blocked"]:

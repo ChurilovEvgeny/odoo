@@ -2,6 +2,7 @@ import copy
 import secrets
 import weakref
 from datetime import date, datetime
+from decimal import Decimal
 
 from odoo import _, api, models, tools
 
@@ -15,15 +16,18 @@ from ..common import (
     WRITE_OPERATIONS,
 )
 
-# Request-scoped pseudonym maps, released with the Environment.
+# Request-scoped pseudonym maps, shared by every Environment using the same
+# database cursor (the Odoo request/transaction scope).  The mapping is
+# released automatically with the cursor.
 _PSEUDONYM_CACHE = weakref.WeakKeyDictionary()
 
 
 def _pseudonym_map(env):
-    mapping = _PSEUDONYM_CACHE.get(env)
+    scope = env.cr
+    mapping = _PSEUDONYM_CACHE.get(scope)
     if mapping is None:
         mapping = {}
-        _PSEUDONYM_CACHE[env] = mapping
+        _PSEUDONYM_CACHE[scope] = mapping
     return mapping
 
 
@@ -67,7 +71,8 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
         self._check_depth(depth)
         if schema:
             model_name = schema.get("model") or model_name
-            fields = schema.get("fields") or fields
+            if schema.get("fields") is not None:
+                fields = schema.get("fields")
         model_obj, conf = self._load_model(model_name)
         if model_obj is None:
             if strict is False:
@@ -85,13 +90,42 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
                 _("'fields' must be a list of field names."),
                 reason_code=REASON_CODES["invalid_tool_parameters"],
             )
+        engine = self.env["terpo.ai.confidential.policy.engine"]
+        model_policy = engine.resolve_policy(model_name, operation=operation, tool=tool)
+        if model_policy["decision"] == "block":
+            raise TerpoAiConfidentialityError(
+                model_policy.get("reason") or _("Access to model '%s' is blocked.", model_name),
+                reason_code=model_policy.get("reason_code") or REASON_CODES["model_blocked"],
+            )
+        allowed_fields = set(fields) if fields is not None else None
+        if model_policy["decision"] == "mask" and not isinstance(payload, dict):
+            return self._sanitize_masked_model_value(
+                payload, conf, state, depth, strict
+            )
+        # A list of integer identifiers (e.g. method search results) must obey
+        # the same ID policy as a row payload.
+        if (
+            isinstance(payload, (list, tuple))
+            and payload
+            and all(isinstance(item, int) and not isinstance(item, bool) for item in payload)
+        ):
+            preserve_id = bool(conf.get("preserve_record_ids", True))
+            result = []
+            for item in payload:
+                self._check_item(state)
+                result.append(
+                    item
+                    if preserve_id
+                    else self._pseudonymize_id(model_name, item)
+                )
+            return result
         return self._sanitize_value(
             model_name,
             conf,
             payload,
             operation,
             tool,
-            fields=set(fields) if fields else None,
+            fields=allowed_fields,
             state=state,
             depth=depth,
             strict=strict,
@@ -120,7 +154,7 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
                 _("'fields' must be a list of field names."),
                 reason_code=REASON_CODES["invalid_tool_parameters"],
             )
-        allowed_fields = set(fields) if fields else None
+        allowed_fields = set(fields) if fields is not None else None
         sanitized = []
         for row in rows:
             if not isinstance(row, dict):
@@ -160,6 +194,8 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
         if decision == "block":
             return "[restricted]"
         if decision == "mask":
+            if isinstance(value, str):
+                self._check_string(value)
             return self.env["terpo.ai.confidential.masking.engine"].mask_string(
                 value,
                 policy.get("masking_profile") or "generic",
@@ -273,7 +309,7 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
 
     @api.model
     def sanitize_untrusted_generic(self, payload, tool=None):
-        """Generic fail-closed sanitization for explicitly approved trusted tools.
+        """Generic fail-closed sanitization for explicitly trusted tools.
 
         Trusted contracts are the only way to execute arbitrary custom code;
         the result is still length/item/depth checked and string values are
@@ -495,18 +531,21 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
     def _mask_unknown_scalar(self, value, state, strict=True):
         if value is None:
             return None
+        if isinstance(value, bool):
+            return value if value is False else "***"
         if isinstance(value, str):
             self._check_string(value, state)
             return self.env["terpo.ai.confidential.masking.engine"].mask_string(value, "generic")
         if isinstance(value, (date, datetime)):
-            return value.isoformat()
-        if strict:
             return "***"
-        return value
+        return "***"
 
     def _has_restrictions(self, conf):
         if not conf.get("has_config"):
-            return False
+            # Unconfigured models remain open by design, but an explicit
+            # non-allow global policy still makes unknown branches unsafe.
+            engine = self.env["terpo.ai.confidential.policy.engine"]
+            return engine._global_default_policy() != "allow"
         if conf.get("field_map"):
             return True
         for op_field in ("read_policy", "create_policy", "write_policy", "unlink_policy"):
@@ -515,6 +554,29 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
         if conf.get("default_policy") not in (None, "inherit", "allow"):
             return True
         return False
+
+    def _sanitize_masked_model_value(self, payload, conf, state, depth, strict):
+        """Mask a top-level scalar/list payload under a model ``mask`` policy."""
+        self._check_depth(depth)
+        if isinstance(payload, (list, tuple, set)):
+            result = []
+            for item in payload:
+                self._check_item(state)
+                result.append(
+                    self._sanitize_masked_model_value(item, conf, state, depth + 1, strict)
+                )
+            return result
+        if payload is None or payload is False:
+            return payload
+        engine = self.env["terpo.ai.confidential.masking.engine"]
+        if isinstance(payload, (date, datetime)):
+            payload = payload.isoformat()
+        return engine.mask_string(
+            str(payload),
+            conf.get("profile") or "generic",
+            conf.get("regex"),
+            conf.get("replacement"),
+        )
 
     def _mask_value_with_policy(self, field, value, policy):
         if isinstance(value, str):
@@ -587,8 +649,6 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
         relation_policy = policy.get("relation_policy") or "preserve"
         if relation_policy == "omit":
             return None
-        if relation_policy == "mask":
-            return self._mask_value_with_policy(field, value, policy)
         related_conf = self.env["terpo.ai.confidential.policy.engine"].get_model_policy(comodel)
         if related_conf.get("model") and related_conf.get("exists", True):
             related_read = self.env["terpo.ai.confidential.policy.engine"].resolve_policy(
@@ -596,9 +656,43 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
             )
             if related_read["decision"] == "block":
                 return None
-        preserve_id = bool(conf.get("preserve_record_ids", True)) and bool(policy.get("preserve_id", True))
+        preserve_id = (
+            bool(conf.get("preserve_record_ids", True))
+            and bool(policy.get("preserve_id", True))
+            and bool(related_conf.get("preserve_record_ids", True))
+        )
+        if relation_policy == "mask":
+            if isinstance(value, (list, tuple)) and len(value) == 2:
+                record_id, name = value
+                if not preserve_id:
+                    record_id = self._pseudonymize_id(comodel, record_id)
+                return [
+                    record_id,
+                    self.env["terpo.ai.confidential.masking.engine"].mask_string(
+                        name,
+                        policy.get("masking_profile") or "generic",
+                        policy.get("masking_regex"),
+                        policy.get("masking_replacement"),
+                    ),
+                ]
+            if isinstance(value, models.BaseModel):
+                record_id = value.id
+                if not preserve_id:
+                    record_id = self._pseudonymize_id(comodel, record_id)
+                return [
+                    record_id,
+                    self.env["terpo.ai.confidential.masking.engine"].mask_string(
+                        value.display_name,
+                        policy.get("masking_profile") or "generic",
+                        policy.get("masking_regex"),
+                        policy.get("masking_replacement"),
+                    ),
+                ]
+            return self._mask_value_with_policy(field, value, policy)
         if isinstance(value, int):
-            return self._sanitize_model_id(comodel, related_conf, value, tool)
+            if preserve_id:
+                return value
+            return self._pseudonymize_id(comodel, value)
         if isinstance(value, (list, tuple)) and len(value) == 2:
             record_id, name = value
             sanitized_name = self.sanitize_display_name(comodel, name, tool=tool)
@@ -606,7 +700,7 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
                 record_id = self._pseudonymize_id(comodel, record_id)
             return [record_id, sanitized_name]
         if isinstance(value, dict):
-            return self._sanitize_value(
+            cleaned = self._sanitize_value(
                 comodel,
                 related_conf,
                 value,
@@ -617,9 +711,11 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
                 depth + 1,
                 strict,
             )
+            if isinstance(cleaned, dict) and "id" in cleaned and not preserve_id:
+                cleaned["id"] = self._pseudonymize_id(comodel, value.get("id"))
+            return cleaned
         if isinstance(value, models.BaseModel):
             record_id = value.id
-            child_conf = related_conf
             sanitized_name = self.sanitize_display_name(comodel, value.display_name, tool=tool)
             if not preserve_id:
                 record_id = self._pseudonymize_id(comodel, record_id)
@@ -639,7 +735,11 @@ class TerpoAiConfidentialDataSanitizer(models.AbstractModel):
         )
         if related_read["decision"] == "block":
             return []
-        preserve_id = bool(conf.get("preserve_record_ids", True)) and bool(policy.get("preserve_id", True))
+        preserve_id = (
+            bool(conf.get("preserve_record_ids", True))
+            and bool(policy.get("preserve_id", True))
+            and bool(related_conf.get("preserve_record_ids", True))
+        )
         if not isinstance(value, (list, tuple, set)):
             if isinstance(value, models.BaseModel):
                 value = value.ids

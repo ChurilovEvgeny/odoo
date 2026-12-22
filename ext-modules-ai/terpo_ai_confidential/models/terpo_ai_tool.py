@@ -10,14 +10,14 @@ ALLOWED_CONTRACT_FIELDS = (
     "confidential_contract_active",
     "confidential_blocked",
     "confidential_allow_all_models",
+    "confidential_allow_all_fields",
+    "confidential_allow_all_methods",
+    "confidential_allow_private_methods",
     "confidential_allowed_model_ids",
     "confidential_allowed_operations",
-    "confidential_allowed_fields",
+    "confidential_allowed_field_ids",
     "confidential_allowed_methods",
     "confidential_constraints_json",
-    "confidential_requires_admin_approval",
-    "confidential_admin_approved",
-    "confidential_note",
 )
 
 ALLOWED_CONTRACT_OPERATIONS = {
@@ -42,25 +42,37 @@ class TerpoAiTool(models.Model):
         TOOL_MODE_SELECTION,
         string="Security Mode",
         default="declarative",
-        help="Declarative: explicitly declares models, operations, fields and methods. "
-        "Restricted: explicitly assigned permissions without arbitrary models. "
-        "Trusted: privileged tool requiring explicit administrator approval.",
+        help=(
+            "Determines how strictly the tool contract is declared and validated. "
+            "Declarative: the contract must explicitly list Allowed Operations and either enable Allow All Models "
+            "or select Allowed Models. Allowed Fields/Methods and Allow All Fields/Methods/Private Methods further "
+            "restrict or extend the callable surface. Model, field, group, relation and method policies are still enforced. "
+            "Restricted: like Declarative, but Allow All Models is ignored/forced off and at least one explicit Allowed Model "
+            "must be selected together with Allowed Operations. Useful for fixed, narrow integrations. "
+            "Trusted: privileged mode for tools that execute arbitrary custom code. An active and non-blocked Trusted contract "
+            "is considered configured without requiring operations/models to be declared; if Allow All Models is disabled or "
+            "operations are listed, those restrictions still apply. Trusted mode does not grant sudo() and does not bypass "
+            "model, field, group, relation or method policies — the tool still runs in the current user's environment. "
+            "Tools with an incomplete or missing contract are shown as Unconfigured and blocked before execution by default. "
+            "A contract becomes Blocked when Security Contract Active is disabled or Explicitly Blocked is enabled, regardless of mode."
+        ),
     )
     confidential_contract_active = fields.Boolean(
         string="Security Contract Active",
         default=True,
-        help="Inactive security contracts block the tool.",
+        help="Inactive security contracts block the tool immediately, even if other permissions are configured.",
     )
     confidential_blocked = fields.Boolean(
         string="Explicitly Blocked",
         default=False,
-        help="Absolute tool denial (highest priority).",
+        help="Absolute tool denial with the highest priority. It cannot be overridden by model, field or group policies.",
     )
     confidential_allow_all_models = fields.Boolean(
         string="Allow All Models",
         default=False,
         help="Declarative tools may allow all models subject to model policies. "
-        "Ignored for Restricted tools.",
+        "Ignored for Restricted tools. When enabled, Allowed Models and the field selector are not restricted to the selected models. "
+        "When disabled, only selected Allowed Models can be accessed.",
     )
     confidential_allowed_model_ids = fields.Many2many(
         "ir.model",
@@ -72,36 +84,53 @@ class TerpoAiTool(models.Model):
     confidential_allowed_operations = fields.Char(
         string="Allowed Operations",
         default="",
-        help="Comma-separated operations: read, create, write, unlink, inspection, "
-        "method_execution, execute.",
+        help="Comma-separated operations explicitly permitted for this tool: "
+        "read, create, write, unlink, inspection, method_execution, execute. "
+        "An operation not listed here is denied before the tool runs.",
     )
-    confidential_allowed_fields = fields.Text(
-        string="Allowed Fields (JSON)",
-        default="{}",
-        help="JSON mapping model name to a list of allowed fields, or '*' for all models. "
-        "An empty object means all fields are allowed subject to field policies.",
+    confidential_allow_all_fields = fields.Boolean(
+        string="Allow All Fields",
+        default=False,
+        help="When enabled, field-level restrictions from this tool contract are ignored. "
+        "When disabled, select specific Allowed Fields to restrict the tool; an empty selection keeps the legacy behavior (all fields subject to model and field policies).",
     )
-    confidential_allowed_methods = fields.Text(
-        string="Allowed Methods (JSON)",
-        default="{}",
-        help="JSON mapping model name (or '*') to a list of allowed method names.",
+    confidential_allowed_field_ids = fields.Many2many(
+        "ir.model.fields",
+        "terpo_ai_tool_confidential_field_rel",
+        "tool_id",
+        "field_id",
+        string="Allowed Fields",
+        help="Restrict tool access to specific fields of the selected models. "
+        "Leave empty to allow all fields subject to model and field policies. "
+        "If fields are selected and Allow All Fields is disabled, access to all other fields is denied.",
+    )
+    confidential_allow_all_methods = fields.Boolean(
+        string="Allow All Methods",
+        default=False,
+        help="When enabled, the tool may execute any method of the models permitted by its contract. "
+        "Private methods (_*) remain denied unless Allow Private Methods is also enabled.",
+    )
+    confidential_allow_private_methods = fields.Boolean(
+        string="Allow Private Methods",
+        default=False,
+        help="When enabled, private methods whose names start with '_' may be executed when they are "
+        "included in the allowed method list or allowed by Allow All Methods. Use with caution: "
+        "private methods are internal implementation details and may bypass normal business checks.",
+    )
+    confidential_allowed_methods = fields.One2many(
+        "terpo.ai.confidential.method",
+        "tool_id",
+        string="Allowed Methods",
+        help="Additional public methods allowed for this tool contract, per model or for all permitted models. "
+        "These methods extend the baseline safe method allowlist.",
     )
     confidential_constraints_json = fields.Text(
-        string="Additional Constraints (JSON)",
+        string="External Payload Schema (JSON)",
         default="{}",
-        help="Optional JSON object with additional tool constraints.",
+        help="Optional JSON object used only by sanitize_external_payload (MCP/external connectors) when no explicit schema is supplied. "
+        "Expected shape: {\"schema\": {\"model\": \"res.partner\", \"fields\": [...], \"rows\": true, \"strict\": true}}. "
+        "It is not used by standard CRUD tools.",
     )
-    confidential_requires_admin_approval = fields.Boolean(
-        string="Requires Admin Approval",
-        default=False,
-    )
-    confidential_admin_approved = fields.Boolean(
-        string="Admin Approved",
-        default=False,
-        help="Required for trusted tools. Does not grant sudo() automatically.",
-    )
-    confidential_note = fields.Text(string="Confidentiality Note")
-
     # ------------------------------------------------------------------
     # Contract helpers
     # ------------------------------------------------------------------
@@ -119,23 +148,28 @@ class TerpoAiTool(models.Model):
         if not self.confidential_contract_active or self.confidential_blocked:
             return False
         if self.confidential_mode == "trusted":
-            return bool(self.confidential_admin_approved)
+            return True
         operations = self._parse_confidential_operations()
         if not operations:
             return False
         if self.confidential_mode == "restricted":
             return bool(self.confidential_allowed_model_ids)
-        return bool(self.confidential_allow_all_models or self.confidential_allowed_model_ids)
+        return bool(
+            self.confidential_allow_all_models or self.confidential_allowed_model_ids
+        )
 
     def _has_confidential_contract_declaration(self):
         self.ensure_one()
         return bool(
             self.confidential_allowed_operations
             or self.confidential_allowed_model_ids
+            or self.confidential_allowed_field_ids
             or self.confidential_allow_all_models
+            or self.confidential_allow_all_fields
+            or self.confidential_allow_all_methods
+            or self.confidential_allow_private_methods
+            or self.confidential_allowed_methods
             or self.confidential_blocked
-            or self.confidential_mode == "trusted"
-            or self.confidential_admin_approved
         )
 
     @api.constrains("confidential_allowed_operations")
@@ -147,35 +181,25 @@ class TerpoAiTool(models.Model):
                         _("Unknown security contract operation '%s'.", operation)
                     )
 
-    @api.constrains(
-        "confidential_allowed_fields",
-        "confidential_allowed_methods",
-        "confidential_constraints_json",
-    )
+    @api.constrains("confidential_constraints_json")
     def _check_confidential_contract_json(self):
         for tool in self:
-            for field_name in (
-                "confidential_allowed_fields",
-                "confidential_allowed_methods",
-                "confidential_constraints_json",
-            ):
-                value = tool[field_name]
-                if not value:
-                    continue
-                try:
-                    parsed = json.loads(value)
-                except (TypeError, ValueError) as error:
-                    raise ValidationError(
-                        _(
-                            "Field '%(field)s' must contain valid JSON: %(error)s",
-                            field=field_name,
-                            error=error,
-                        )
-                    ) from error
-                if not isinstance(parsed, dict):
-                    raise ValidationError(
-                        _("Field '%s' must contain a JSON object.", field_name)
+            value = tool.confidential_constraints_json
+            if not value:
+                continue
+            try:
+                parsed = json.loads(value)
+            except (TypeError, ValueError) as error:
+                raise ValidationError(
+                    _(
+                        "Field 'External Payload Schema (JSON)' must contain valid JSON: %(error)s",
+                        error=error,
                     )
+                ) from error
+            if not isinstance(parsed, dict):
+                raise ValidationError(
+                    _("Field 'External Payload Schema (JSON)' must contain a JSON object.")
+                )
 
     # ------------------------------------------------------------------
     # Security contract hooks
@@ -195,6 +219,11 @@ class TerpoAiTool(models.Model):
 
     def _get_contract_allowed_methods(self, model_name):
         policy = self.env["terpo.ai.confidential.policy.engine"].get_tool_policy(self)
+        if policy.get("allow_all_methods"):
+            return self._get_model_public_methods(
+                model_name,
+                include_private=bool(policy.get("allow_private_methods")),
+            )
         configured = policy.get("allowed_methods") or {}
         per_model = configured.get(model_name)
         if per_model is None:
@@ -202,6 +231,46 @@ class TerpoAiTool(models.Model):
         if isinstance(per_model, list):
             return {str(method) for method in per_model}
         return set()
+
+    def get_allowed_methods_for_execution(self, model_name):
+        allowed = super().get_allowed_methods_for_execution(model_name)
+        conf = self.env["terpo.ai.confidential.policy.engine"].get_model_policy(model_name)
+        if conf.get("has_config") and conf.get("allow_method_execution"):
+            allowed |= {str(method) for method in (conf.get("allowed_methods") or ())}
+        return allowed
+
+    @api.model
+    def _get_model_public_methods(self, model_name, include_private=False):
+        if not model_name or model_name not in self.env:
+            return set()
+        model_cls = type(self.env[model_name])
+        methods = set()
+        for attr in dir(model_cls):
+            is_dunder = attr.startswith("__") and attr.endswith("__")
+            if attr.startswith("_") and (is_dunder or not include_private):
+                continue
+            try:
+                value = getattr(model_cls, attr, None)
+            except Exception:
+                continue
+            if callable(value):
+                methods.add(attr)
+        return methods
+
+    @api.model
+    def get_confidential_method_options(
+        self, model_ids=None, allow_all_models=False, allow_private_methods=False
+    ):
+        """Return method choices for the Confidentiality method selector."""
+        methods = set(self.get_safe_method_allowlist())
+        models = self.env["ir.model"].sudo().browse(model_ids or []).exists()
+        if allow_all_models and not models:
+            models = self.env["ir.model"].sudo().search([("model", "!=", False)])
+        for model in models:
+            methods |= self._get_model_public_methods(
+                model.model, include_private=allow_private_methods
+            )
+        return sorted(methods)
 
     # ------------------------------------------------------------------
     # Lifecycle hooks
@@ -244,8 +313,6 @@ class TerpoAiTool(models.Model):
     def _tool_post_execute(self, parameters, result):
         result = super()._tool_post_execute(parameters, result)
         if self.env.context.get("terpo_ai_gateway_internal"):
-            return result
-        if self.env.context.get("terpo_ai_chat_display"):
             return result
         return self.env["terpo.ai.confidentiality.gateway"]._sanitize_tool_result(
             self, parameters, result
@@ -310,9 +377,6 @@ class TerpoAiTool(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get("confidential_mode") == "trusted" and "confidential_requires_admin_approval" not in vals:
-                vals["confidential_requires_admin_approval"] = True
         records = super().create(vals_list)
         self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()
         for record, vals in zip(records, vals_list):
@@ -321,13 +385,18 @@ class TerpoAiTool(models.Model):
         return records
 
     def write(self, vals):
-        if vals.get("confidential_mode") == "trusted" and "confidential_requires_admin_approval" not in vals:
-            vals = dict(vals, confidential_requires_admin_approval=True)
         result = super().write(vals)
         contract_changed = any(field in vals for field in ALLOWED_CONTRACT_FIELDS)
         if contract_changed or any(
             field in vals
-            for field in ("name", "implementation", "function_operation", "decorator_model", "active")
+            for field in (
+                "name",
+                "implementation",
+                "function_operation",
+                "decorator_model",
+                "decorator_method",
+                "active",
+            )
         ):
             self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()
         if contract_changed:

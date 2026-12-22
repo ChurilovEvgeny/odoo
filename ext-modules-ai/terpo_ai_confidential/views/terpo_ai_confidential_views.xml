@@ -37,7 +37,6 @@
                             <field name="profile" />
                             <field name="regex" invisible="profile != 'custom_regex'" />
                             <field name="replacement" invisible="profile != 'custom_regex'" />
-                            <field name="note" />
                         </group>
                         <group string="Relation and Group Settings">
                             <field name="strict_relations" />
@@ -59,15 +58,33 @@
                                     <field name="unlink_policy" />
                                 </group>
                             </group>
-                            <div class="text-muted mt-2">
-                                <p class="mb-1">
-                                    Model policies are inherited by fields unless a field-level policy is set.
-                                    The 'mask' policy is not allowed for create, write and unlink operations.
-                                    Policy 'allow' never bypasses standard Odoo ACLs and record rules.
+                            <div class="alert alert-info mt-2" role="alert">
+                                <p class="mb-1"><strong>Operation policies</strong></p>
+                                <ul class="mb-0">
+                                    <li><strong>Allow</strong> — operation is allowed, but standard Odoo ACLs and record rules still apply.</li>
+                                    <li><strong>Mask</strong> — values are masked before reaching the LLM (for example email, phone, name, dates).</li>
+                                    <li><strong>Block</strong> — operation is denied before the tool or context accesses business data.</li>
+                                    <li><strong>Inherit</strong> — use the model default policy, then the global default model policy.</li>
+                                </ul>
+                                <p class="mb-0 mt-1">
+                                    The 'mask' policy is not allowed for Create, Write and Unlink. A field-level policy
+                                    overrides the model read policy, but a model Block always wins. Field search, sort,
+                                    group by and aggregate inherit the field read policy to prevent filtering side-channel leaks.
                                 </p>
                             </div>
                         </page>
                         <page string="Field Policies" name="fields">
+                            <div class="alert alert-info" role="alert">
+                                <p class="mb-1">
+                                    Field policies are independent from the model policy and can strengthen or refine it.
+                                    Use them to block or mask individual fields, restrict search/sort/group/aggregate,
+                                    configure relation handling (preserve, mask, omit) and preselect a masking profile.
+                                </p>
+                                <p class="mb-0">
+                                    Disable "Preserve ID" to replace record IDs with request-scoped pseudonyms.
+                                    Relation Policy 'Omit' removes related records from LLM payloads.
+                                </p>
+                            </div>
                             <field name="field_ids" nolabel="1">
                                 <list editable="bottom">
                                     <field name="model_id" column_invisible="1" />
@@ -88,6 +105,19 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Method Execution" name="method_execution"
+                              invisible="not allow_method_execution">
+                            <div class="alert alert-info" role="alert">
+                                These public methods are additionally allowed for the AI method executor for this model.
+                                They extend the baseline safe allowlist and the methods configured on the tool contract.
+                                The model-level Allow Method Execution flag must be enabled.
+                            </div>
+                            <field name="method_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="name" />
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
             </form>
@@ -105,6 +135,13 @@
             <p>
                 Create a configuration, select an Odoo model, configure model and field
                 policies, then assign tool security contracts and review audit events.
+            </p>
+            <p>
+                Model policies define default access for Read, Create, Write and Unlink.
+                Field policies override model settings for specific fields, including search,
+                sort, grouping, aggregation and related-record handling. Tool contracts in
+                TERPO AI → Configuration → Tools define which models, operations, fields and
+                methods each AI tool may use. All decisions are visible in the Audit menu.
             </p>
         </field>
     </record>

@@ -19,6 +19,8 @@ class TerpoAiConfidential(models.Model):
         string="Configuration",
         compute="_compute_name",
         readonly=True,
+        help="Read-only display name generated from the selected Odoo model. "
+        "It is used in lists, search and audit records; it is not a user-editable policy setting.",
     )
     model_id = fields.Many2one(
         "ir.model",
@@ -26,81 +28,112 @@ class TerpoAiConfidential(models.Model):
         required=True,
         ondelete="cascade",
         index=True,
+        help="Odoo model whose business data is shared with AI chats, tools and MCP. "
+        "Only one confidentiality configuration can be created per model (database uniqueness constraint). "
+        "Deleting the configuration restores the behavior of an unconfigured model: access is then governed by the global default model policy. "
+        "If field-level policies already exist, the model cannot be changed until those field lines are removed.",
     )
     profile = fields.Selection(
         MODEL_MASK_PROFILES,
         string="Masking Profile",
         default="generic",
         required=True,
-        help="Default masking profile applied to the fields of this model.",
+        help="Model-level default masking profile. It is used for model-level masked decisions, masked scalar values "
+        "and as the fallback profile for field policies that inherit the model profile. A field-level profile overrides this value. "
+        "Profiles include generic masking, email/domain, phone last digits, name initials, number hiding/range, date year, "
+        "binary omission and custom regular expression. Masking never grants access by itself: it only transforms values after a mask decision.",
     )
     regex = fields.Char(
         string="Masking Regex",
-        help="Regular expression used when the masking profile is 'Custom Regular Expression'.",
+        help="Regular expression used only when the masking profile is 'Custom Regular Expression'. "
+        "Required for that profile, validated on save, length-limited and checked for common ReDoS constructs; "
+        "a runtime timeout is also applied where the regex engine supports it. The expression is ignored by all other profiles.",
     )
     replacement = fields.Char(
         string="Masking Replacement",
         default="***",
-        help="Replacement string for the custom regular expression.",
+        help="Replacement string used by the custom regular expression. The default '***' is used when the field is empty. "
+        "It is ignored for non-custom masking profiles. Python regular-expression backreferences are supported by the regex engine.",
     )
-    note = fields.Text(
-        string="Confidentiality Note",
-        help="Optional reason or comment for audit purposes.",
-    )
-
     # New centralized policy fields.
     default_policy = fields.Selection(
         POLICY_SELECTION,
         string="Default Policy",
         default="inherit",
         required=True,
-        help="Fallback policy for operations that inherit their setting. "
-        "When set to inherit, the global default model policy is used.",
+        help="Fallback policy for operations that inherit their setting. Resolution order is: explicit operation policy, "
+        "then this Default Policy, then the global default model policy. Allow: permit the operation subject to standard Odoo ACLs and record rules. "
+        "Mask: permit and mask values before sending them to the LLM (not valid for Create/Write/Unlink). Block: deny the operation. "
+        "Inherit: use the global default model policy. A model-level Block always wins over field-level Allow. "
+        "If this is Mask, Create/Write/Unlink must be explicitly set to Allow or Block.",
     )
     read_policy = fields.Selection(
         POLICY_SELECTION,
         string="Read Policy",
         default="inherit",
         required=True,
+        help="Policy for reading model data through AI tools, prompt context and related record proxy. "
+        "It also acts as the default for Search, Group By, Sort, Aggregate, Inspection, Method Execution result handling and Relation operations unless those have their own field policy. "
+        "Inherit uses the model default policy. Block always wins over field Allow. "
+        "Binary and reference values remain omitted/restricted for safety even when reading is allowed.",
     )
     create_policy = fields.Selection(
         POLICY_SELECTION,
         string="Create Policy",
         default="inherit",
         required=True,
+        help="Policy for creating records through AI tools. Mask is not allowed for write operations and is rejected by validation. "
+        "Inherit uses the model default policy; if the default is Mask, Create must be explicitly set to Allow or Block. "
+        "Field-level write policies can further restrict or allow individual fields, but a model Block always wins.",
     )
     write_policy = fields.Selection(
         POLICY_SELECTION,
         string="Write Policy",
         default="inherit",
         required=True,
+        help="Policy for updating records through AI tools. Mask is not allowed for write operations and is rejected by validation. "
+        "Inherit uses the model default policy; if the default is Mask, Write must be explicitly set to Allow or Block. "
+        "Nested x2many commands and relational values are validated against the related model policies before execution.",
     )
     unlink_policy = fields.Selection(
         POLICY_SELECTION,
         string="Unlink Policy",
         default="inherit",
         required=True,
+        help="Policy for deleting records through AI tools. Mask is not allowed for write operations and is rejected by validation. "
+        "Inherit uses the model default policy; if the default is Mask, Unlink must be explicitly set to Allow or Block. "
+        "The selection domain is validated before deletion and standard Odoo record rules still apply.",
     )
     allow_inspection = fields.Boolean(
         string="Allow Inspection",
         default=True,
-        help="Allow the AI model inspector to inspect this model metadata.",
+        help="Allow the AI model inspector tool to inspect metadata (field descriptions and schema) of this model. "
+        "This switch is independent from Read Policy: even with Read Policy = Block, metadata inspection can be allowed when this flag is enabled. "
+        "Field names/types whose field policy resolves to Block or Mask are still hidden from the inspector output. "
+        "When disabled, the model inspector is blocked for this model.",
     )
     allow_method_execution = fields.Boolean(
         string="Allow Method Execution",
         default=False,
-        help="Allow the model method executor tool on this model "
-        "(still restricted by the tool method allowlist).",
+        help="Allow the Model Method Executor tool to call methods on this model. When disabled, all method execution is blocked before validation. "
+        "When enabled, allowed methods are the union of: the baseline safe read-method allowlist, methods configured on the tool contract, "
+        "and methods listed in this configuration's Additional Allowed Methods page. Private methods additionally require Allow Private Methods on the tool. "
+        "Method arguments are validated and the result is passed through the confidentiality sanitizer; model/field policies still apply.",
     )
     strict_relations = fields.Boolean(
         string="Strict Relations",
         default=False,
-        help="Omit related records from LLM payloads unless explicitly preserved.",
+        help="When enabled, related records whose field Relation Policy is Inherit are omitted from LLM payloads, and unknown nested payload branches are dropped. "
+        "A field-level Relation Policy Preserve or Mask explicitly overrides this default for that field. "
+        "When disabled, Inherit relations use Preserve and are sanitized by the related model/field policies. "
+        "Strict Relations affects payload sanitization; it does not replace write validation or Odoo ACLs.",
     )
     preserve_record_ids = fields.Boolean(
         string="Preserve Record IDs",
         default=True,
-        help="Send real record IDs to the LLM. Disable to use request-scoped pseudonyms.",
+        help="When enabled, real database record IDs may be sent to the LLM (subject to field and relation policies). "
+        "Disable to replace IDs, relation IDs and method search result IDs with pseudonyms that are stable within one AI request/transaction "
+        "but change between requests, preventing cross-request correlation. Display names and other field values are still governed by their own masking profiles.",
     )
     allow_group_ids = fields.Many2many(
         "res.groups",
@@ -108,23 +141,44 @@ class TerpoAiConfidential(models.Model):
         "config_id",
         "group_id",
         string="Allowed Groups",
-        help="If set, only users in these groups may access the model through AI.",
+        help="Restrict AI access to this model to users belonging to at least one selected group. The check is an intersection: "
+        "a user must be a member of at least one selected group, otherwise every operation on this model is blocked. "
+        "Leave empty to apply no additional group restriction and rely on standard Odoo ACLs and record rules. "
+        "This filter narrows access; it never grants access that Odoo ACLs or record rules deny.",
     )
 
     security_warnings = fields.Text(
         string="Security Warnings",
         compute="_compute_security_warnings",
+        help="Computed advisory messages summarizing non-default or potentially risky settings of this configuration "
+        "(for example custom regex, disabled strict relations, enabled method execution, disabled inspection or a Mask default policy). "
+        "Warnings are informational only and do not change or enforce policy resolution.",
     )
 
     field_ids = fields.One2many(
         "terpo.ai.confidential.field",
         "config_id",
         string="Fields",
-        help="Field-level policies that strengthen or refine the model policy.",
+        help="One2many list of field-level policy lines for fields belonging to the selected model. "
+        "Each line can override read/write/search/group/sort/aggregate/relation behavior and the masking profile for one field. "
+        "A field policy resolves after the model policy: a model Block cannot be overridden by a field Allow; "
+        "a field Allow can override a model Mask for read; field Mask/Block strengthen restrictions. "
+        "Only fields of the configured model can be selected, and the model cannot be changed while field lines from another model exist.",
+    )
+    method_ids = fields.One2many(
+        "terpo.ai.confidential.method",
+        "config_id",
+        string="Additional Allowed Methods",
+        help="Public methods of this model that additionally extend the AI method executor allowlist. "
+        "They are combined with the tool contract methods and the baseline safe allowlist, and are effective only when Allow Method Execution is enabled. "
+        "Private methods (names starting with '_') are additionally gated by Allow Private Methods on the tool. "
+        "This list does not enable method execution by itself and does not bypass model/field policies or argument validation.",
     )
     field_count = fields.Integer(
-        string="Field Count",
+        string="Field Policies Count",
         compute="_compute_field_count",
+        help="Number of field-level policy lines configured for this model. "
+        "It is a UI/list indicator, not the total number of fields on the Odoo model.",
     )
 
     _sql_constraints = [
@@ -243,6 +297,7 @@ class TerpoAiConfidential(models.Model):
         if any(
             key in vals
             for key in (
+                "model_id",
                 "profile",
                 "regex",
                 "replacement",
@@ -256,6 +311,7 @@ class TerpoAiConfidential(models.Model):
                 "strict_relations",
                 "preserve_record_ids",
                 "allow_group_ids",
+                "method_ids",
             )
         ):
             self.env["terpo.ai.confidential.policy.engine"].invalidate_cache()

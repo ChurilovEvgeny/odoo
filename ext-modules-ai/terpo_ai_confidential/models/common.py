@@ -74,7 +74,6 @@ REASON_CODES = {
     "tool_model_denied": "tool_model_denied",
     "tool_operation_denied": "tool_operation_denied",
     "tool_field_denied": "tool_field_denied",
-    "trusted_not_approved": "trusted_not_approved",
     "model_blocked": "model_blocked",
     "operation_blocked": "operation_blocked",
     "field_blocked": "field_blocked",
@@ -124,6 +123,7 @@ def validate_custom_regex(pattern):
         raise ValueError("The masking regex is too long (maximum %s characters)." % MAX_REGEX_LENGTH)
     forbidden = (
         r"\([^()]*[+*][^()]*\)\s*[+*{]",
+        r"\(.*[+*{].*\)\s*[+*{]",
         r"\[[^\]]*\]\s*[+*]\s*[+*]",
         r"\([^()]*\|[^()]*\)\s*[+*{]",
         r"(\.\*){2,}",

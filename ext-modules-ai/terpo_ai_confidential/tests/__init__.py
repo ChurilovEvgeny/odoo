@@ -7,3 +7,4 @@ from . import test_tool_integration
 from . import test_thread_context
 from . import test_security_access
 from . import test_regression
+from . import test_approved_hardening

@@ -57,11 +57,6 @@ class TerpoAiConfidentialAccessValidator(models.AbstractModel):
                 _("Tool '%(tool)s' is blocked: %(reason)s", tool=tool.name or tool_policy.get("tool_name"), reason=reason_code),
                 reason_code=reason_code,
             )
-        if tool_policy.get("mode") == "trusted" and not tool_policy.get("admin_approved"):
-            raise TerpoAiConfidentialityError(
-                _("Trusted tool '%s' requires explicit administrator approval.", tool.name),
-                reason_code=REASON_CODES["trusted_not_approved"],
-            )
         implementation = tool.implementation
         params = parameters
         model_name = params.get("model") or params.get("model_name")
@@ -142,17 +137,15 @@ class TerpoAiConfidentialAccessValidator(models.AbstractModel):
             )
         model_name = tool.decorator_model
         if not model_name:
-            if tool_policy.get("mode") != "trusted" or not tool_policy.get("admin_approved"):
+            if tool_policy.get("mode") != "trusted":
                 raise TerpoAiConfidentialityError(
-                    _("Custom tool '%s' without a declared model requires an approved trusted contract.", tool.name),
+                    _("Custom tool '%s' without a declared model requires a Trusted contract.", tool.name),
                     reason_code=REASON_CODES["tool_model_denied"],
                 )
             return True
-        if operation == "execute" and (
-            tool_policy.get("mode") != "trusted" or not tool_policy.get("admin_approved")
-        ):
+        if operation == "execute" and tool_policy.get("mode") != "trusted":
             raise TerpoAiConfidentialityError(
-                _("Custom execute tool '%s' requires an approved trusted contract.", tool.name),
+                _("Custom execute tool '%s' requires a Trusted contract.", tool.name),
                 reason_code=REASON_CODES["tool_operation_denied"],
             )
         if operation == "read":
@@ -492,6 +485,16 @@ class TerpoAiConfidentialAccessValidator(models.AbstractModel):
         for command in value:
             if isinstance(command, int):
                 # Bare record id is treated as link/set by Odoo.
+                if relation_policy == "omit":
+                    raise TerpoAiConfidentialityError(
+                        _("Linking related records is disabled for '%(model)s.%(field)s'.", model=model_name, field=field.name),
+                        reason_code=REASON_CODES["relation_omitted"],
+                    )
+                if engine.resolve_policy(comodel, operation="write", tool=tool)["decision"] == "block":
+                    raise TerpoAiConfidentialityError(
+                        _("Linking records of restricted model '%s' is not allowed.", comodel),
+                        reason_code=REASON_CODES["related_model_blocked"],
+                    )
                 continue
             if not isinstance(command, (list, tuple)) or len(command) < 1:
                 raise TerpoAiConfidentialityError(
@@ -589,12 +592,15 @@ class TerpoAiConfidentialAccessValidator(models.AbstractModel):
                 _("Method name is required."),
                 reason_code=REASON_CODES["unknown_method"],
             )
-        if method_name.startswith("_"):
+        engine = self.env["terpo.ai.confidential.policy.engine"]
+        allow_private = bool(
+            tool and getattr(tool, "confidential_allow_private_methods", False)
+        )
+        if method_name.startswith("_") and not allow_private:
             raise TerpoAiConfidentialityError(
                 _("Execution of private method '%s' is not allowed.", method_name),
                 reason_code=REASON_CODES["unknown_method"],
             )
-        engine = self.env["terpo.ai.confidential.policy.engine"]
         conf = engine.get_model_policy(model_name)
         if conf.get("has_config") and not conf.get("allow_method_execution", False):
             raise TerpoAiConfidentialityError(
@@ -617,9 +623,13 @@ class TerpoAiConfidentialAccessValidator(models.AbstractModel):
         return True
 
     def _get_allowed_methods(self, model_name, tool):
-        if not tool:
-            return set(SAFE_METHOD_ALLOWLIST)
-        return tool.get_allowed_methods_for_execution(model_name)
+        allowed = set(SAFE_METHOD_ALLOWLIST)
+        if tool:
+            allowed |= set(tool.get_allowed_methods_for_execution(model_name) or ())
+        conf = self.env["terpo.ai.confidential.policy.engine"].get_model_policy(model_name)
+        if conf.get("has_config") and conf.get("allow_method_execution"):
+            allowed |= {str(method) for method in (conf.get("allowed_methods") or ())}
+        return allowed
 
     def _validate_method_arguments(self, model_name, method_name, args, kwargs, tool):
         actual_args = list(args or [])

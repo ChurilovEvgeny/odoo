@@ -1,5 +1,11 @@
 import re
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+
+try:
+    import regex as _regex_with_timeout
+except ImportError:  # pragma: no cover - optional hardening dependency
+    _regex_with_timeout = None
 
 from odoo import _, api, models, tools
 
@@ -83,6 +89,8 @@ class TerpoAiConfidentialMaskingEngine(models.AbstractModel):
                 return f"{local_mask}@{domain}"
             return self._generic_mask(text)
         if profile == "phone_last4":
+            if sum(1 for char in text if char.isdigit()) <= 4:
+                return "".join("*" if char.isdigit() else char for char in text)
             return re.sub(r"\d(?=(?:\D*\d){4})", "*", text)
         if profile == "name_initial":
             return " ".join((part[0] + "***") if part else part for part in text.split(" "))
@@ -106,16 +114,33 @@ class TerpoAiConfidentialMaskingEngine(models.AbstractModel):
                 _("The value is too long for custom regex masking."),
                 reason_code=REASON_CODES["limit_exceeded"],
             )
+        replacement = replacement or "***"
         try:
-            return re.sub(regex, replacement or "***", text)
+            if _regex_with_timeout is not None:
+                masked, count = _regex_with_timeout.subn(
+                    regex, replacement, text, timeout=0.05
+                )
+            else:
+                masked, count = re.subn(regex, replacement, text)
         except (re.error, TimeoutError) as error:
             raise TerpoAiConfidentialityError(
                 _("Masking failed: %s", error),
                 reason_code=REASON_CODES["invalid_regex"],
             ) from error
+        except Exception as error:
+            if error.__class__.__name__ == "TimeoutError":
+                raise TerpoAiConfidentialityError(
+                    _("Masking regex timed out."),
+                    reason_code=REASON_CODES["invalid_regex"],
+                ) from error
+            raise
+        if not count:
+            # A mismatching custom regex must not silently return raw values.
+            return "***"
+        return masked
 
     def _generic_mask(self, text):
-        if len(text) <= 2:
+        if len(text) <= 4:
             return "*" * len(text)
         return f"{text[0]}{'*' * (len(text) - 2)}{text[-1]}"
 
@@ -135,8 +160,22 @@ class TerpoAiConfidentialMaskingEngine(models.AbstractModel):
         if profile != "number_range":
             return "***"
         try:
-            number = float(value)
-        except (TypeError, ValueError):
+            number = Decimal(str(value))
+        except (InvalidOperation, TypeError, ValueError):
             return self._generic_mask(str(value))
-        magnitude = 10 ** max(len(str(int(abs(number)))) - 1, 0)
-        return f"{int(magnitude)}-{int(magnitude * 10)}"
+        if not number.is_finite():
+            return "***"
+        if number == 0:
+            return "0"
+        sign = "-" if number < 0 else ""
+        abs_number = abs(number)
+        try:
+            magnitude = Decimal(1).scaleb(abs_number.adjusted())
+        except (InvalidOperation, ValueError):
+            return "***"
+        lower = magnitude
+        upper = magnitude * 10
+        def _fmt(item):
+            text = format(item.normalize(), "f")
+            return text.rstrip("0").rstrip(".") if "." in text else text
+        return f"{sign}{_fmt(lower)}-{_fmt(upper)}"

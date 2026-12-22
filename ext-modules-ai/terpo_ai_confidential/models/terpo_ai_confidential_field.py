@@ -36,6 +36,8 @@ class TerpoAiConfidentialField(models.Model):
         ondelete="cascade",
         index=True,
         domain="[('model_id', '=', model_id)]",
+        help="Field of the configured model for which an individual confidentiality policy is defined. "
+        "A field policy overrides the model policy unless the model blocks the operation completely.",
     )
     field_name = fields.Char(
         related="field_id.name",
@@ -56,6 +58,8 @@ class TerpoAiConfidentialField(models.Model):
         string="Masking Profile",
         default="generic",
         required=True,
+        help="Masking profile applied when this field is masked. It is selected per field type "
+        "(email, phone, name, numbers, dates, binary or custom regex).",
     )
     regex = fields.Char(
         string="Masking Regex",
@@ -72,42 +76,56 @@ class TerpoAiConfidentialField(models.Model):
         string="Read Policy",
         default="inherit",
         required=True,
+        help="Policy for reading this field through AI tools, prompt context and related record proxy. "
+        "Inherit uses the model read policy. Binary and reference values remain omitted or restricted even when read is allowed.",
     )
     write_policy = fields.Selection(
         POLICY_SELECTION,
         string="Write Policy",
         default="inherit",
         required=True,
+        help="Policy for creating or updating this field through AI tools. "
+        "'Mask' is not allowed for write operations; use Allow or Block.",
     )
     search_policy = fields.Selection(
         POLICY_SELECTION,
         string="Search Policy",
         default="inherit",
         required=True,
+        help="Policy for using this field in domains and filters. "
+        "Inherit uses this field's read policy to prevent filtering leaks on masked fields.",
     )
     group_by_policy = fields.Selection(
         POLICY_SELECTION,
         string="Group By Policy",
         default="inherit",
         required=True,
+        help="Policy for grouping records by this field in AI read_group calls. "
+        "Inherit uses this field's read policy.",
     )
     sort_policy = fields.Selection(
         POLICY_SELECTION,
         string="Sort Policy",
         default="inherit",
         required=True,
+        help="Policy for sorting by this field. Inherit uses this field's read policy "
+        "to prevent ordering side-channel leaks on masked fields.",
     )
     aggregate_policy = fields.Selection(
         POLICY_SELECTION,
         string="Aggregate Policy",
         default="inherit",
         required=True,
+        help="Policy for aggregating this field (sum, avg, count, etc.). "
+        "Inherit uses this field's read policy.",
     )
     relation_policy = fields.Selection(
         RELATION_POLICY_SELECTION,
         string="Relation Policy",
         default="inherit",
         required=True,
+        help="How related records are returned in sanitized payloads: Preserve sends sanitized records, "
+        "Mask replaces them with a masked value, Omit removes them. Inherit uses the model Strict Relations setting.",
     )
     preserve_id = fields.Boolean(
         string="Preserve ID",
@@ -140,6 +158,39 @@ class TerpoAiConfidentialField(models.Model):
             if record.write_policy == "mask":
                 raise ValidationError(
                     _("The 'mask' policy is not allowed for write operations on field '%s'.", record.field_name)
+                )
+
+    @api.constrains("profile", "field_id")
+    def _check_profile_matches_field_type(self):
+        allowed_by_type = {
+            "integer": {"number_hidden", "number_range"},
+            "float": {"number_hidden", "number_range"},
+            "monetary": {"number_hidden", "number_range"},
+            "date": {"date_year"},
+            "datetime": {"date_year"},
+            "binary": {"binary_omit"},
+            "boolean": set(),
+            "selection": set(),
+            "char": {"email_full", "email_domain", "phone_last4", "name_initial"},
+            "text": {"email_full", "email_domain", "phone_last4", "name_initial"},
+            "html": {"email_full", "email_domain", "phone_last4", "name_initial"},
+            "many2one": {"name_initial"},
+            "one2many": {"name_initial"},
+            "many2many": {"name_initial"},
+            "reference": {"name_initial"},
+        }
+        for record in self:
+            if not record.field_id or record.profile in ("generic", "custom_regex"):
+                continue
+            allowed = allowed_by_type.get(record.field_id.ttype)
+            if allowed is not None and record.profile not in allowed:
+                raise ValidationError(
+                    _(
+                        "Masking profile '%(profile)s' is not compatible with field '%(field)s' of type '%(type)s'.",
+                        profile=record.profile,
+                        field=record.field_name,
+                        type=record.field_id.ttype,
+                    )
                 )
 
     @api.constrains("profile", "regex")

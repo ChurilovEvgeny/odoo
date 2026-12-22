@@ -281,7 +281,7 @@ class TestTerpoAiConfidential(TransactionCase):
             }
         )
 
-        self.assertEqual(response["display_result"][0]["email"], "john@example.com")
+        self.assertEqual(response["display_result"][0]["email"], "j" + "*" * 14 + "m")
         self.assertEqual(response["llm_result"][0]["email"], "j" + "*" * 14 + "m")
         self.assertTrue(response["llm_redacted"])
 

@@ -16,16 +16,32 @@ class TerpoAiPromptTest(models.TransientModel):
             result["related_res_id"] = gateway._sanitize_record_id(
                 record._name, result["related_res_id"]
             )
-        return result
+        return gateway.sanitize_prompt_values(result, model_name=record._name)
+
+    def _resolve_context_model(self, context, related_record=None):
+        if related_record:
+            return related_record._name
+        context = context or {}
+        candidate = context.get("related_model") or context.get("related_model_name")
+        if isinstance(candidate, str) and candidate in self.env:
+            return candidate
+        related = context.get("related_record")
+        record = getattr(related, "_record", None)
+        if not record and related is not None and hasattr(related, "_name"):
+            record = related
+        return record._name if record else None
 
     def _prepare_test_user_context(self, user_context, related_record):
-        model_name = related_record._name if related_record else None
+        user_context = user_context or {}
+        model_name = self._resolve_context_model(user_context, related_record=related_record)
         return self.env["terpo.ai.confidentiality.gateway"].sanitize_prompt_values(
-            user_context or {},
+            user_context,
             model_name=model_name,
         )
 
     def _prepare_test_context(self, context, related_record):
+        context = context or {}
+        model_name = self._resolve_context_model(context, related_record=related_record)
         return self.env["terpo.ai.confidentiality.gateway"].sanitize_context(
-            context, thread=None
+            context, thread=None, model_name=model_name
         )

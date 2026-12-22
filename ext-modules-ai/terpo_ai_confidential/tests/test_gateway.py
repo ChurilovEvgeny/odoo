@@ -61,7 +61,7 @@ class TestGateway(TransactionCase):
             },
             channel="test",
         )
-        self.assertEqual(response["display_result"][0]["email"], "gateway@example.com")
+        self.assertEqual(response["display_result"][0]["email"], "g***@example.com")
         self.assertTrue(response["llm_redacted"])
         self.assertEqual(response["security_status"], "masked")
         audit = self.env["terpo.ai.confidential.audit"].search(

@@ -36,27 +36,66 @@
                                    decoration-warning="security_contract_state == 'unconfigured'"
                                    decoration-danger="security_contract_state == 'blocked'" />
                             <field name="confidential_mode" />
+                        </group>
+                        <group string="Contract State">
                             <field name="confidential_contract_active" />
                             <field name="confidential_blocked" />
                         </group>
-                        <group string="Approval">
-                            <field name="confidential_requires_admin_approval" />
-                            <field name="confidential_admin_approved" />
-                            <field name="confidential_note" />
-                        </group>
                     </group>
+                    <div class="alert alert-info" role="alert">
+                        <p class="mb-1"><strong>Security contract</strong></p>
+                        <p class="mb-1">
+                            Select allowed models or enable "Allow All Models", then choose the permitted operations.
+                            Allowed Fields and Allowed Methods are Odoo-style tables: leave them empty to use
+                            the default behavior (all fields subject to policies, baseline safe methods), or select
+                            specific values to restrict the tool.
+                        </p>
+                        <ul class="mb-0">
+                            <li><strong>Allowed Fields</strong>: fields of the selected models. If any field is
+                                selected and "Allow All Fields" is disabled, only those fields are accessible;
+                                all other fields are denied before execution.</li>
+                            <li><strong>Allowed Methods</strong>: public methods allowed for this tool, either for
+                                a specific model or for all permitted models. Selected methods extend the baseline
+                                safe method allowlist and the per-model methods configured in Confidentiality.</li>
+                            <li><strong>Allow All Methods</strong>: permit every public method of the models allowed
+                                by this contract.</li>
+                            <li><strong>Allow Private Methods</strong>: additionally permit methods whose names
+                                start with '_' when they are listed or Allow All Methods is enabled. Use with caution.</li>
+                            <li><strong>External Payload Schema (JSON)</strong>: optional schema for MCP/external
+                                payload sanitization; not used by standard CRUD tools.</li>
+                        </ul>
+                    </div>
                     <group string="Permissions">
                         <group>
                             <field name="confidential_allow_all_models" />
-                            <field name="confidential_allowed_model_ids" widget="many2many_tags" />
+                            <field name="confidential_allowed_model_ids" widget="many2many_tags"
+                                   invisible="confidential_allow_all_models" />
                             <field name="confidential_allowed_operations" />
                         </group>
                         <group>
-                            <field name="confidential_allowed_fields" />
+                            <field name="confidential_allow_all_fields" />
+                            <field name="confidential_allowed_field_ids" widget="many2many_tags"
+                                   invisible="confidential_allow_all_fields"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   domain="[] if confidential_allow_all_models else [('model_id', 'in', confidential_allowed_model_ids)]" />
+                            <field name="confidential_allow_all_methods" />
+                            <field name="confidential_allow_private_methods" />
+                            <field name="confidential_allowed_methods" nolabel="1"
+                                   invisible="confidential_allow_all_methods">
+                                <list editable="bottom">
+                                    <field name="wildcard" />
+                                    <field name="model_id" options="{'no_create': True}" invisible="wildcard" />
+                                    <field name="name" />
+                                </list>
+                            </field>
                         </group>
                     </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not confidential_allow_private_methods">
+                        <strong>Warning:</strong> Private methods (names starting with '_') are allowed for this tool.
+                        They are internal implementation details and may bypass normal business checks.
+                    </div>
                     <group>
-                        <field name="confidential_allowed_methods" />
                         <field name="confidential_constraints_json" />
                     </group>
                 </page>

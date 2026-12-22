@@ -1,6 +1,6 @@
 {
     "name": "TERPO AI Confidential",
-    "version": "18.0.4.0.0",
+    "version": "18.0.4.0.1",
     "category": "Technical",
     "summary": "Confidentiality policies for Odoo data exposed to LLM chats and MCP",
     "description": (
@@ -21,11 +21,10 @@
         "- llm_tool: tool execution guarding and result sanitization.\n"
         "- llm_thread: thread context and related-record proxy behavior.\n"
     ),
-    "author": "Terpo",
-    "website": "https://github.com/apexive/odoo-llm",
-    "license": "LGPL-3",
+    "author": "TERPO",
+    "website": "https://terpo.ru/",
+    "license": "Other proprietary",
     "depends": ["terpo_ai_tool", "terpo_ai_thread", "terpo_ai_assistant"],
-    "llm_source_modules": ["terpo_llm_assistant_confidential", "llm_assistant", "llm_tool", "llm_thread"],
     "post_init_hook": "post_init_hook",
     "data": [
         "security/security.xml",

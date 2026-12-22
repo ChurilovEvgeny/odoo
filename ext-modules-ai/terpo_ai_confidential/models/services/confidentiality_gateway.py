@@ -64,35 +64,43 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
             )
             raise
 
-        # Execute the raw tool in the current user's environment. The internal
-        # context flag prevents the confidentiality hooks from running a second
-        # validation/sanitization round; the Gateway owns both steps.
+        # Execute and sanitize inside one savepoint: if sanitization fails after
+        # a write/create/unlink, the business operation must be rolled back and
+        # must not look like a harmless validation error.
+        phase = "execution"
         try:
-            raw_result = tool_record.with_context(
-                terpo_ai_gateway_internal=True
-            ).execute(parameters, execution_context=execution_context)
-        except (AccessError, UserError) as error:
-            reason_code = getattr(error, "reason_code", None) or REASON_CODES["tool_execution_denied"]
-            self.env["terpo.ai.confidential.audit.service"].log(
-                "blocked",
-                model_name=model_name,
-                operation=operation,
-                tool=tool_record,
-                thread=thread,
-                reason_code=reason_code,
-                field_names=self._field_names(parameters),
-                source=source,
-                duration_ms=int((time.monotonic() - started) * 1000),
-                policy_version=self._policy_version(model_name),
-                event_type="tool_call",
-            )
-            raise
-
-        try:
-            llm_result = self._sanitize_tool_result(
-                tool_record, parameters, raw_result
-            )
-        except TerpoAiConfidentialityError as error:
+            with self.env.cr.savepoint():
+                raw_result = tool_record.with_context(
+                    terpo_ai_gateway_internal=True
+                ).execute(parameters, execution_context=execution_context)
+                phase = "sanitizer"
+                llm_result = self._sanitize_tool_result(
+                    tool_record, parameters, raw_result
+                )
+        except (TerpoAiConfidentialityError, AccessError, UserError) as error:
+            if phase == "sanitizer":
+                if isinstance(error, TerpoAiConfidentialityError):
+                    safe_error = error
+                else:
+                    safe_error = TerpoAiConfidentialityError(
+                        _("Tool result sanitization failed; data is not returned to the LLM."),
+                        reason_code=REASON_CODES["sanitization_failed"],
+                    )
+                self._audit_blocked(
+                    safe_error,
+                    tool=tool_record,
+                    model_name=model_name,
+                    operation=operation,
+                    source=source,
+                    thread=thread,
+                    duration_ms=time.monotonic() - started,
+                    parameters=parameters,
+                    event_type="sanitizer",
+                )
+                raise safe_error from error
+            reason_code = getattr(error, "reason_code", None) or REASON_CODES[
+                "tool_execution_denied"
+            ]
             self._audit_blocked(
                 error,
                 tool=tool_record,
@@ -102,14 +110,22 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
                 thread=thread,
                 duration_ms=time.monotonic() - started,
                 parameters=parameters,
-                event_type="sanitizer",
             )
+            # Keep the machine reason code for non-confidential errors.
+            if not isinstance(error, TerpoAiConfidentialityError):
+                error.reason_code = reason_code
             raise
         except Exception as error:
-            safe_error = TerpoAiConfidentialityError(
-                _("Tool result sanitization failed; data is not returned to the LLM."),
-                reason_code=REASON_CODES["sanitization_failed"],
-            )
+            if phase == "sanitizer":
+                safe_error = TerpoAiConfidentialityError(
+                    _("Tool result sanitization failed; data is not returned to the LLM."),
+                    reason_code=REASON_CODES["sanitization_failed"],
+                )
+            else:
+                safe_error = TerpoAiConfidentialityError(
+                    _("Tool execution failed."),
+                    reason_code=REASON_CODES["tool_execution_denied"],
+                )
             self._audit_blocked(
                 safe_error,
                 tool=tool_record,
@@ -119,14 +135,17 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
                 thread=thread,
                 duration_ms=time.monotonic() - started,
                 parameters=parameters,
-                event_type="sanitizer",
+                event_type="sanitizer" if phase == "sanitizer" else "tool_call",
             )
             raise safe_error from error
 
         try:
-            display_result = copy.deepcopy(raw_result)
+            # UI/history must not persist raw confidential payloads.  The raw
+            # result stays available only inside this method for difference
+            # detection; both UI and LLM receive the sanitized payload.
+            display_result = copy.deepcopy(llm_result)
         except Exception:
-            display_result = raw_result
+            display_result = llm_result
         llm_redacted = llm_result != raw_result
         security_status = "masked" if llm_redacted else "allowed"
         decision = "masked" if llm_redacted else "allowed"
@@ -156,11 +175,11 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
     # ------------------------------------------------------------------
 
     @api.model
-    def sanitize_context(self, context, thread=None):
+    def sanitize_context(self, context, thread=None, model_name=None):
         """Sanitize the full Thread Context before it is sent to an LLM."""
         original = context or {}
         sanitized = dict(original)
-        thread_model = getattr(thread, "model", None) if thread else None
+        thread_model = model_name or (getattr(thread, "model", None) if thread else None)
         if thread_model and thread_model not in self.env:
             thread_model = None
 
@@ -183,20 +202,27 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
                 proxy = self.env["terpo.ai.thread"]._get_related_record_proxy(record)
                 sanitized["related_record"] = proxy
             if "related_display_name" in sanitized or record:
-                sanitized["related_display_name"] = proxy.get_display_name()
+                try:
+                    sanitized["related_display_name"] = record.display_name
+                except Exception:
+                    sanitized["related_display_name"] = None
             if "related_res_id" in sanitized or record:
-                sanitized["related_res_id"] = proxy.get_record_id()
-        elif sanitized.get("related_display_name") is not None and model_name:
-            sanitizer = self.env["terpo.ai.confidential.data.sanitizer"]
-            sanitized["related_display_name"] = sanitizer.sanitize_display_name(
-                model_name, sanitized.get("related_display_name")
-            )
-        if sanitized.get("related_model") and sanitized.get("related_model") not in self.env:
+                sanitized["related_res_id"] = record.id
+        if sanitized.get("related_model") and (
+            not isinstance(sanitized.get("related_model"), str)
+            or sanitized.get("related_model") not in self.env
+        ):
             sanitized["related_model"] = None
-        if "related_res_id" in sanitized and model_name and not record:
-            sanitized["related_res_id"] = self._sanitize_record_id(
-                model_name, sanitized.get("related_res_id")
-            )
+        if sanitized.get("related_model_name") and (
+            not isinstance(sanitized.get("related_model_name"), str)
+            or sanitized.get("related_model_name") not in self.env
+        ):
+            sanitized["related_model_name"] = None
+        if sanitized.get("related_model_id") and (
+            not isinstance(sanitized.get("related_model_id"), str)
+            or sanitized.get("related_model_id") not in self.env
+        ):
+            sanitized["related_model_id"] = None
 
         sanitized = self.sanitize_prompt_values(sanitized, model_name=model_name)
         try:
@@ -251,6 +277,109 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
         return sanitized
 
     @api.model
+    def sanitize_provider_messages(self, messages, model_name=None):
+        """Final provider-boundary sanitization for message payloads.
+
+        Free-form conversation text is preserved (it is user/system text), but
+        structured content and tool results are re-sanitized against the
+        current policy.  This makes policy changes apply to already stored
+        thread tool results as well.
+        """
+        if not isinstance(messages, list):
+            if isinstance(messages, str):
+                return self._mask_provider_free_text(messages)
+            return self.sanitize_provider_payload(messages, model_name=model_name)
+        result = []
+        for message in messages:
+            if not isinstance(message, dict):
+                result.append(self._mask_provider_free_text(message))
+                continue
+            clean = dict(message)
+            role = clean.get("role")
+            content = clean.get("content")
+            if isinstance(content, str):
+                if role == "tool":
+                    clean["content"] = self._sanitize_provider_tool_content(
+                        content, model_name
+                    )
+            elif isinstance(content, list):
+                clean["content"] = [
+                    self._sanitize_provider_content_item(item, model_name)
+                    for item in content
+                ]
+            elif isinstance(content, dict):
+                clean["content"] = self.sanitize_provider_payload(
+                    content, model_name=model_name
+                )
+            result.append(clean)
+        return result
+
+    @api.model
+    def sanitize_provider_payload(self, payload, model_name=None):
+        """Sanitize a structured provider payload (messages or generate input)."""
+        if isinstance(payload, list):
+            if payload and all(isinstance(item, dict) and "role" in item for item in payload):
+                return self.sanitize_provider_messages(payload, model_name=model_name)
+            if not model_name or model_name not in self.env:
+                return payload
+            return self.env["terpo.ai.confidential.data.sanitizer"].sanitize(
+                payload, model_name=model_name, operation="read", strict=False
+            )
+        if isinstance(payload, dict):
+            if "role" in payload and "content" in payload:
+                return self.sanitize_provider_messages([payload], model_name=model_name)[0]
+            if not model_name or model_name not in self.env:
+                return payload
+            return self.env["terpo.ai.confidential.data.sanitizer"].sanitize(
+                payload, model_name=model_name, operation="read", strict=False
+            )
+        if isinstance(payload, str):
+            return self.sanitize_provider_texts([payload], model_name=model_name)[0]
+        return self._mask_provider_free_text(payload)
+
+    @api.model
+    def sanitize_provider_texts(self, texts, model_name=None):
+        """Sanitize free-form texts sent to embedding/generation endpoints."""
+        if isinstance(texts, str):
+            texts = [texts]
+        if not isinstance(texts, (list, tuple)):
+            return texts
+        sanitizer = self.env["terpo.ai.confidential.data.sanitizer"]
+        engine = self.env["terpo.ai.confidential.policy.engine"]
+        masking = self.env["terpo.ai.confidential.masking.engine"]
+        model_policy = None
+        if model_name and model_name in self.env:
+            model_policy = engine.resolve_policy(model_name, operation="read")
+            if model_policy["decision"] == "block":
+                raise TerpoAiConfidentialityError(
+                    model_policy.get("reason")
+                    or _("Access to model '%s' is blocked.", model_name),
+                    reason_code=model_policy.get("reason_code") or REASON_CODES["model_blocked"],
+                )
+        if not model_policy:
+            # Without an explicit model context free-form text is trusted user
+            # input (chat/embedding/generation prompt text), not Odoo field data.
+            return list(texts)
+        out = []
+        for value in texts:
+            if not isinstance(value, str):
+                out.append(value)
+                continue
+            sanitizer._check_string(value)
+            if model_policy and model_policy["decision"] == "mask":
+                out.append(
+                    masking.mask_string(
+                        value,
+                        model_policy.get("masking_profile") or "generic",
+                        model_policy.get("masking_regex"),
+                        model_policy.get("masking_replacement"),
+                    )
+                )
+            else:
+                out.append(value)
+        return out
+
+    @api.model
     def sanitize_external_payload(self, payload, schema=None, tool=None):
         """Sanitize an external/MCP payload using an explicit trusted schema."""
         tool_record = self._resolve_tool(tool)
@@ -264,7 +393,8 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
             contract_schema = (tool_policy.get("constraints") or {}).get("schema")
             if isinstance(contract_schema, dict):
                 model_name = contract_schema.get("model")
-                fields = fields or contract_schema.get("fields")
+                if fields is None:
+                    fields = contract_schema.get("fields")
         if not model_name or model_name not in self.env:
             error = TerpoAiConfidentialityError(
                 _("External payload schema is unknown; the payload is blocked."),
@@ -362,7 +492,7 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
             return sanitizer.sanitize(result, model_name=tool.decorator_model, tool=tool)
         if implementation == "function":
             tool_policy = self.env["terpo.ai.confidential.policy.engine"].get_tool_policy(tool)
-            if tool_policy.get("mode") == "trusted" and tool_policy.get("admin_approved"):
+            if tool_policy.get("mode") == "trusted":
                 return sanitizer.sanitize_untrusted_generic(result, tool=tool)
             raise TerpoAiConfidentialityError(
                 _("Custom tool '%s' has no declared schema and its result cannot be sanitized.", tool.name),
@@ -393,12 +523,85 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
             ]
         if isinstance(value, dict):
             return self._sanitize_prompt_mapping(value, model_name, model_obj, depth)
-        if isinstance(value, str) and len(value) > MAX_STRING_LENGTH:
-            raise TerpoAiConfidentialityError(
-                _("A prompt value exceeds the allowed length."),
-                reason_code=REASON_CODES["limit_exceeded"],
+        if isinstance(value, str):
+            if len(value) > MAX_STRING_LENGTH:
+                raise TerpoAiConfidentialityError(
+                    _("A prompt value exceeds the allowed length."),
+                    reason_code=REASON_CODES["limit_exceeded"],
+                )
+            if model_obj is None:
+                return value
+            return self._mask_prompt_scalar(value)
+        if model_obj is None:
+            return value
+        return self._mask_prompt_scalar(value)
+
+    def _mask_prompt_scalar(self, value):
+        if value is None or value is False:
+            return value
+        if isinstance(value, bool):
+            return "***"
+        if isinstance(value, str):
+            if len(value) > MAX_STRING_LENGTH:
+                raise TerpoAiConfidentialityError(
+                    _("A prompt value exceeds the allowed length."),
+                    reason_code=REASON_CODES["limit_exceeded"],
+                )
+            return self.env["terpo.ai.confidential.masking.engine"].mask_string(
+                value, "generic"
             )
-        return value
+        return "***"
+
+    def _mask_provider_free_text(self, value):
+        """Fail-closed masking for non-message free-form provider values."""
+        if value is None or value is False:
+            return value
+        if isinstance(value, str):
+            return self.env["terpo.ai.confidential.masking.engine"].mask_string(
+                value, "generic"
+            )
+        return "***"
+
+    def _sanitize_provider_tool_content(self, content, model_name):
+        sanitizer = self.env["terpo.ai.confidential.data.sanitizer"]
+        try:
+            import json
+
+            parsed = json.loads(content)
+        except Exception:
+            # Stored thread content may already be truncated or be a plain
+            # textual fallback; it was sanitized before storage.
+            return content
+        if (
+            isinstance(parsed, dict)
+            and set(parsed.keys()) == {"error"}
+            and isinstance(parsed.get("error"), str)
+        ):
+            # Generic tool failure marker (e.g. unavailable result) is not
+            # business data and must remain readable to the model.
+            return content
+        if not model_name or model_name not in self.env:
+            # Threads without a related model cannot be re-evaluated; stored
+            # tool results were already sanitized by the Gateway before being
+            # persisted.  Do not double-mask them with a generic profile.
+            return content
+        sanitized = sanitizer.sanitize(
+            parsed, model_name=model_name, operation="read", strict=False
+        )
+        import json
+
+        return json.dumps(
+            sanitized, default=str, ensure_ascii=False, separators=(",", ":")
+        )
+
+    def _sanitize_provider_content_item(self, item, model_name):
+        if isinstance(item, dict):
+            if item.get("type") == "text":
+                # Conversation text stays intact; it was produced by a user or
+                # an assistant, not read as an Odoo field.
+                return dict(item)
+            return dict(item)
+        return self._mask_provider_free_text(item)
 
     def _sanitize_prompt_mapping(self, values, model_name, model_obj, depth):
         result = {}
@@ -443,6 +646,30 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
                     for key in keys:
                         result.pop(key, None)
 
+        metadata_keys = {
+            "thread_id",
+            "is_test",
+            "related_model",
+            "related_model_name",
+            "related_model_id",
+            "related_record_missing",
+            "_related_record_help",
+        }
+        trusted_text_keys = {
+            "topic",
+            "text",
+            "question",
+            "user",
+            "user_input",
+            "user_prompt",
+            "content",
+            "message",
+            "prompt",
+        }
+        strict_model = False
+        if model_obj is not None:
+            conf = self.env["terpo.ai.confidential.policy.engine"].get_model_policy(model_name)
+            strict_model = bool(conf.get("has_config"))
         for key, value in values.items():
             if key in result:
                 continue
@@ -462,28 +689,57 @@ class TerpoAiConfidentialityGateway(models.AbstractModel):
             if model_obj is not None and isinstance(key, str) and (
                 key in model_obj._fields or key.startswith("record_")
             ):
+                # Unknown record_* keys are dropped; known fields were handled
+                # above.  Never pass them through raw.
                 continue
-            if key in ("_model", "model_name", "model") and model_name:
+            if key == "related_display_name":
+                if model_obj is not None:
+                    result[key] = sanitizer.sanitize_display_name(model_name, value)
+                else:
+                    result[key] = value
+                continue
+            if key == "related_res_id":
+                if model_obj is not None:
+                    result[key] = self._sanitize_record_id(model_name, value)
+                else:
+                    result[key] = value
+                continue
+            if key in metadata_keys:
+                if key in ("related_model", "related_model_name", "related_model_id"):
+                    if isinstance(value, str) and value in self.env:
+                        result[key] = value
+                    else:
+                        result[key] = None
+                else:
+                    result[key] = value
+                continue
+            if key in ("_model", "model_name", "model"):
+                result[key] = self._mask_prompt_scalar(value)
+                continue
+            if not strict_model or key in trusted_text_keys:
+                if isinstance(value, (dict, list, tuple)):
+                    result[key] = self._sanitize_prompt_value(
+                        value, model_name, model_obj, depth + 1
+                    )
+                else:
+                    result[key] = value
                 continue
             if isinstance(value, (dict, list, tuple)):
                 result[key] = self._sanitize_prompt_value(
                     value, model_name, model_obj, depth + 1
                 )
-            elif isinstance(value, str):
-                if len(value) > MAX_STRING_LENGTH:
-                    raise TerpoAiConfidentialityError(
-                        _("A prompt value exceeds the allowed length."),
-                        reason_code=REASON_CODES["limit_exceeded"],
-                    )
-                result[key] = value
             else:
-                result[key] = value
+                result[key] = self._mask_prompt_scalar(value)
         return result
 
     def _sanitize_record_id(self, model_name, value):
         if value in (None, False) or not isinstance(value, int):
             return value
-        conf = self.env["terpo.ai.confidential.policy.engine"].get_model_policy(model_name)
+        engine = self.env["terpo.ai.confidential.policy.engine"]
+        policy = engine.resolve_policy(model_name, operation="read")
+        if policy.get("decision") == "block":
+            return None
+        conf = engine.get_model_policy(model_name)
         if conf.get("preserve_record_ids", True):
             return value
         return self.env[

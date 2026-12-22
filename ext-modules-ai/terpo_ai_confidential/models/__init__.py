@@ -1,6 +1,7 @@
 from . import common
 from . import services
 from . import terpo_ai_confidential
+from . import terpo_ai_confidential_method
 from . import terpo_ai_confidential_field
 from . import terpo_ai_confidential_audit
 from . import integrations

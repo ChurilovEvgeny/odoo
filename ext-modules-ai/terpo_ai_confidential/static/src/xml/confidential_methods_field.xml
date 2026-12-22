@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="terpo_ai_confidential.ConfidentialMethodsField">
+        <div class="o_field_confidential_methods w-100">
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <t t-foreach="selected" t-as="method" t-key="method">
+                    <span class="badge rounded-pill text-bg-secondary d-inline-flex align-items-center me-1 mb-1">
+                        <span t-esc="method"/>
+                        <button
+                            t-if="!props.readonly"
+                            type="button"
+                            class="btn-close btn-close-white ms-1"
+                            style="font-size: 0.55rem;"
+                            t-att-aria-label="'Remove ' + method"
+                            t-on-click.stop="() => this.removeMethod(method)"
+                        />
+                    </span>
+                </t>
+                <div t-if="!props.readonly" class="dropdown">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="toggleOpen">
+                        <i class="fa fa-plus me-1"/>
+                        <span t-esc="props.string || 'Allowed Methods'"/>
+                    </button>
+                    <div t-if="state.open" class="dropdown-menu show" style="max-height: 260px; overflow-y: auto;">
+                        <t t-if="!availableOptions.length">
+                            <span class="dropdown-item-text text-muted">No available methods</span>
+                        </t>
+                        <t t-foreach="availableOptions" t-as="option" t-key="option">
+                            <button type="button" class="dropdown-item" t-on-click="() => this.addMethod(option)">
+                                <t t-esc="option"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
